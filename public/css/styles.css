@@ -2568,6 +2568,15 @@ td small {
   font-size: 12px;
 }
 
+.candidato .candidato-puntaje {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.candidato .candidato-motivo {
+  margin-top: 6px;
+}
+
 .panel-acciones {
   display: flex;
   flex-wrap: wrap;

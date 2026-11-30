@@ -14,7 +14,7 @@ const ESTADOS = Object.freeze({
   EN_TRASLADO: { texto: "En camino", clase: "tag-violet" },
   ENTREGADA: { texto: "Entregada", clase: "tag-green" },
   ENTREGA_FALLIDA: { texto: "Entrega fallida", clase: "tag-red" },
-  VENCIDA: { texto: "Vencida", clase: "tag-red" },
+  VENCIDA: { texto: "Dada de baja", clase: "tag-red" },
 });
 
 /** "NOMBRE_DEL_ALGORITMO" → "Nombre del algoritmo". */
@@ -115,20 +115,6 @@ function vistaItem(item, hoy) {
   };
 }
 
-/**
- * Aviso del diálogo "Marcar vencida": la fecha cargada no justifica marcarla.
- * null si al menos un ítem ya venció.
- */
-export function avisoVencimiento(items = [], hoy = new Date()) {
-  const fechas = items.map((item) => item.fechaVencimiento).filter((fecha) => typeof fecha === "string");
-  if (fechas.some((fecha) => vencido(fecha, hoy))) {
-    return null;
-  }
-  return fechas.length === 0
-    ? "Ningún ítem tiene fecha de vencimiento cargada."
-    : "Según la fecha cargada, todavía no venció.";
-}
-
 export function vistaDonacion(donacion, hoy = new Date()) {
   const items = donacion.items ?? [];
   return {
@@ -145,7 +131,6 @@ export function vistaDonacion(donacion, hoy = new Date()) {
     fotos: String(donacion.fotoEntrega ?? "").split("|").map((url) => url.trim()).filter(Boolean),
     items: items.map((item) => vistaItem(item, hoy)),
     fotoEntrega: donacion.fotoEntrega || null,
-    avisoVencimiento: avisoVencimiento(items, hoy),
   };
 }
 
@@ -165,7 +150,7 @@ function chipRanking(ranking) {
 
 /**
  * Fila de la cola. urlLista es la URL de la página actual de la lista (con filtros, sin panel):
- * de ahí salen "Ver ranking" y "Marcar vencida" (F3).
+ * de ahí salen "Ver ranking" y "Dar de baja" (F3).
  */
 export function vistaPendiente(pendiente, urlLista, donacionElegida = null) {
   const calculado = pendiente.ranking?.estado === "CALCULADO";
@@ -218,6 +203,8 @@ export function vistaRanking(rankingDTO) {
       entidadId: candidato.entidadId,
       entidadNombre: candidato.entidadNombre ?? `Entidad #${candidato.entidadId}`,
       direccion: candidato.direccion || "Dirección no informada",
+      puntajeTexto: Number.isFinite(candidato.puntaje) ? formatoNumero(candidato.puntaje) : null,
+      motivo: typeof candidato.motivo === "string" && candidato.motivo.trim() ? candidato.motivo.trim() : null,
       dialogId: `asignar-${indice}-${candidato.entidadId}`,
       confirmacion: `¿Asignar la donación #${id} (${descripcion}) a ${candidato.entidadNombre ?? `la entidad #${candidato.entidadId}`}?`,
     })),

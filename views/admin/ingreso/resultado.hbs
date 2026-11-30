@@ -15,10 +15,11 @@
   {{#if noCargadas}}{{#unless servicioNoDisponible}}<p class="notice notice-error" role="alert">No pudimos mostrar {{noCargadas}} de las donaciones de esta carga. Se registraron igual: las ves en “Todas las donaciones”.</p>{{/unless}}{{/if}}
 
   {{#if hayDonaciones}}
-  <section class="surface-card section-block resultado-resumen" aria-labelledby="resultado-titulo">
+  <section class="surface-card section-block resultado-resumen" aria-labelledby="resultado-titulo" aria-live="polite">
     <span class="resultado-icono" aria-hidden="true">✓</span>
     <div>
       <h2 id="resultado-titulo" tabindex="-1">Paso 3 · {{titulo}}</h2>
+      <p class="section-description">La donación se registró correctamente.</p>
       <p class="section-description">{{#if donanteNombre}}Donante: <strong>{{donanteNombre}}</strong>. {{/if}}{{explicacion}}</p>
     </div>
   </section>
@@ -54,6 +55,7 @@
   {{/if}}
 
   <div class="acciones-form acciones-resultado">
+    <a class="button button-outline" href="/administracion">Volver al inicio</a>
     {{#if urlOtraDelDonante}}<a class="button button-outline" href="{{urlOtraDelDonante}}">Cargar otra donación del mismo donante</a>{{/if}}
     <a class="button button-outline" href="{{urlNuevaCarga}}">Cargar para otro donante</a>
     <a class="button button-primary" href="{{urlAsignar}}">Ir a asignar →</a>

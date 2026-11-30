@@ -1,7 +1,7 @@
 {{!--
   Ranking de la donación elegida (?donacion=128), como modal. El servidor lo renderiza y modales.js lo abre
   con data-dialog-abierto. Al cerrarlo, asignaciones/ranking.js saca ?donacion de la URL sin recargar.
-  El diálogo de vencida es hermano (no hijo) para poder abrirlo solo, desde "Marcar vencida" en la fila (F3).
+  El diálogo de baja es hermano (no hijo) para poder abrirlo solo, desde "Dar de baja" en la fila (F3).
 --}}
 <dialog class="dialog dialog-ranking" id="ranking-dialog" aria-labelledby="ranking-dialog-titulo" data-url-cerrar="{{panel.urlCerrar}}"{{#if panel.abrirRanking}} data-dialog-abierto{{/if}}>
   {{#if panel.sinDatos}}
@@ -65,16 +65,15 @@
 
 {{#unless panel.sinDatos}}
 <dialog class="dialog" id="vencer-dialog" aria-labelledby="vencer-titulo" aria-describedby="vencer-texto" data-url-cerrar="{{panel.urlCerrar}}"{{#if panel.abrirVencer}} data-dialog-abierto{{/if}}>
-  <h2 id="vencer-titulo">Marcar como vencida</h2>
+  <h2 id="vencer-titulo">Dar de baja la donación</h2>
   <div id="vencer-texto">
-    <p>¿Marcar como vencida la donación #{{panel.donacion.id}} ({{panel.donacion.descripcion}})? Deja de estar disponible para asignar y no se puede deshacer.</p>
-    {{#if panel.donacion.avisoVencimiento}}<p class="notice notice-error"><span aria-hidden="true">⚠️ </span>{{panel.donacion.avisoVencimiento}}</p>{{/if}}
+    <p>¿Dar de baja la donación #{{panel.donacion.id}} ({{panel.donacion.descripcion}})? Dejará de estar disponible para asignar y no se puede deshacer.</p>
   </div>
   {{#if panel.donacion.items.length}}{{> asignaciones-items items=panel.donacion.items}}{{/if}}
   <form class="dialog-actions" id="vencer-form" method="post" action="/admin/donaciones/{{panel.donacion.id}}/vencer">
     <input type="hidden" name="volver" value="{{volver}}">
     <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
-    <button class="button button-danger" type="submit" data-busy-text="Marcando…">Marcar vencida</button>
+    <button class="button button-danger" type="submit" data-busy-text="Dando de baja…">Dar de baja</button>
   </form>
 </dialog>
 {{/unless}}

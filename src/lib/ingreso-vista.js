@@ -55,31 +55,35 @@ export const opcionesGenero = (seleccionado) => [
   ...opciones(GENEROS, seleccionado),
 ];
 
-/**
- * Subcategorías agrupadas por categoría, para <optgroup>. Cada opción lleva sus dos banderas
- * (perecedero y requiereEstadoUso) como data-attributes: con ellas donacion.js muestra u oculta
- * el vencimiento y el estado de uso apenas se elige la subcategoría.
- */
-export function gruposSubcategoria(subcategorias, seleccionada = "") {
-  const grupos = new Map();
+function valorCategoria(subcategoria) {
+  return String(subcategoria.categoriaId ?? subcategoria.categoriaNombre ?? "sin-categoria");
+}
+
+export function opcionesCategoria(subcategorias, seleccionada = "") {
+  const categorias = new Map();
   for (const subcategoria of subcategorias) {
-    const categoria = subcategoria.categoriaNombre ?? "Sin categoría";
-    if (!grupos.has(categoria)) {
-      grupos.set(categoria, []);
+    const valor = valorCategoria(subcategoria);
+    if (!categorias.has(valor)) {
+      categorias.set(valor, subcategoria.categoriaNombre ?? "Sin categoría");
     }
-    grupos.get(categoria).push({
+  }
+  return [...categorias.entries()]
+    .sort(([, a], [, b]) => a.localeCompare(b, "es"))
+    .map(([valor, texto]) => ({ valor, texto, seleccionado: valor === String(seleccionada) }));
+}
+
+function opcionesDeSubcategoria(subcategorias, seleccionada, categoriaSeleccionada) {
+  return subcategorias
+    .slice()
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+    .map((subcategoria) => ({
       valor: subcategoria.id,
       texto: subcategoria.nombre,
+      categoria: valorCategoria(subcategoria),
       perecedero: Boolean(subcategoria.perecedero),
       requiereEstadoUso: Boolean(subcategoria.requiereEstadoUso),
-      seleccionado: String(subcategoria.id) === String(seleccionada),
-    });
-  }
-  return [...grupos.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, "es"))
-    .map(([categoria, lista]) => ({
-      categoria,
-      opciones: lista.sort((a, b) => a.texto.localeCompare(b.texto, "es")),
+      seleccionada: String(subcategoria.id) === String(seleccionada),
+      oculta: Boolean(categoriaSeleccionada) && valorCategoria(subcategoria) !== String(categoriaSeleccionada),
     }));
 }
 
@@ -135,6 +139,9 @@ export function vistaDonante(donante) {
 export function vistaFila(fila, indice, subcategorias, subcategoriasPorId) {
   const valores = { ...FILA_VACIA, ...fila };
   const subcategoria = subcategoriasPorId.get(Number(valores.subcategoriaId));
+  const categoriaSeleccionada = subcategoria
+    ? valorCategoria(subcategoria)
+    : String(valores.categoriaId ?? "");
   const requiereEstadoUso = Boolean(subcategoria?.requiereEstadoUso);
   const perecedero = Boolean(subcategoria?.perecedero) && !requiereEstadoUso;
   const n = indice + 1;
@@ -148,7 +155,10 @@ export function vistaFila(fila, indice, subcategorias, subcategoriasPorId) {
     errores: fila.errores ?? {},
     extraAbierto: Boolean(valores.descripcion || valores.foto || fila.errores?.descripcion || fila.errores?.foto),
     hayErrores: Object.keys(fila.errores ?? {}).length > 0,
-    grupos: gruposSubcategoria(subcategorias, valores.subcategoriaId),
+    categorias: opcionesCategoria(subcategorias, categoriaSeleccionada),
+    subcategorias: opcionesDeSubcategoria(subcategorias, valores.subcategoriaId, categoriaSeleccionada),
+    categoriaSeleccionada: Boolean(categoriaSeleccionada),
+    textoSubcategoria: categoriaSeleccionada ? "Elegí una subcategoría" : "Primero elegí una categoría",
     unidades: opcionesUnidad(valores.unidad),
     estadosUso: opcionesEstadoUso(valores.estadoUso),
     muestraEstadoUso: requiereEstadoUso,

@@ -24,7 +24,7 @@
       {{#if rankingCalculado}}
       <a class="button button-outline button-small" href="{{hrefRanking}}" data-abre-modal="ranking"{{#if elegida}}{{#unless @root.panel.abrirVencer}} data-foco-al-cerrar{{/unless}}{{/if}} aria-label="Ver el ranking de la donación #{{id}}">Ver ranking</a>
       {{/if}}
-      <a class="button button-outline button-small" href="{{hrefVencer}}" data-abre-modal="vencer"{{#if elegida}}{{#if @root.panel.abrirVencer}} data-foco-al-cerrar{{/if}}{{/if}} aria-label="Marcar como vencida la donación #{{id}}">Marcar vencida</a>
+      <a class="button button-outline button-small" href="{{hrefVencer}}" data-abre-modal="vencer"{{#if elegida}}{{#if @root.panel.abrirVencer}} data-foco-al-cerrar{{/if}}{{/if}} aria-label="Dar de baja la donación #{{id}}">Dar de baja</a>
     </div>
   </td>
 </tr>

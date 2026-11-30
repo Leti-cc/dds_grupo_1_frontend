@@ -7,6 +7,7 @@ const STATUS_LABELS = {
   ENTREGADA: "Entregada",
   NO_RECIBIDA: "No recibida",
   ENTREGA_FALLIDA: "Entrega fallida",
+  VENCIDA: "Dada de baja",
 };
 
 export function statusLabel(status) {

@@ -1,5 +1,5 @@
 // Modal del ranking. Abrir el modal real lo hace modales.js (data-dialog-abierto); este archivo:
-// 1. Muestra un skeleton apenas se toca "Ver ranking" o "Marcar vencida", mientras carga la página.
+// 1. Muestra un skeleton apenas se toca "Ver ranking" o "Dar de baja", mientras carga la página.
 // 2. Al cerrar el modal real, saca ?donacion de la URL sin recargar y devuelve el foco a la fila.
 
 const cargando = document.getElementById("ranking-cargando");

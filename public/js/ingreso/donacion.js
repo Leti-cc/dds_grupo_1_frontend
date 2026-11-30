@@ -69,6 +69,22 @@ if (formulario) {
     vencimiento.min = hoyIso;
   }
 
+  function actualizarSubcategorias(fila, limpiar = false) {
+    const categoria = fila.querySelector("[data-categoria]");
+    const subcategoria = fila.querySelector("[data-subcategoria]");
+    subcategoria.options[0].textContent = categoria.value
+      ? "Elegí una subcategoría"
+      : "Primero elegí una categoría";
+    if (limpiar) subcategoria.value = "";
+    subcategoria.disabled = !categoria.value;
+    for (const opcion of subcategoria.options) {
+      if (opcion.value) {
+        opcion.hidden = Boolean(categoria.value) && opcion.dataset.categoria !== categoria.value;
+      }
+    }
+    if (subcategoria.selectedOptions[0]?.hidden) subcategoria.value = "";
+  }
+
   /* ---------- Vista previa de la segmentación ---------- */
 
   function crear(etiqueta, texto, clase) {
@@ -128,6 +144,14 @@ if (formulario) {
   /* ---------- Eventos ---------- */
 
   lista.addEventListener("change", (evento) => {
+    const categoria = evento.target.closest("[data-categoria]");
+    if (categoria) {
+      const fila = categoria.closest("[data-bien]");
+      actualizarSubcategorias(fila, true);
+      actualizarCampos(fila);
+      actualizarVistaPrevia();
+      return;
+    }
     const select = evento.target.closest("[data-subcategoria]");
     if (select) {
       actualizarCampos(select.closest("[data-bien]"));
@@ -184,7 +208,10 @@ if (formulario) {
 
   /* ---------- Inicio ---------- */
 
-  filas().forEach(actualizarCampos);
+  filas().forEach((fila) => {
+    actualizarSubcategorias(fila);
+    actualizarCampos(fila);
+  });
   renumerar();
   actualizarVistaPrevia();
 }

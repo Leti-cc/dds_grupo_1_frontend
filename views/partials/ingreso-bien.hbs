@@ -13,15 +13,19 @@
   <div class="bien-grid">
     {{> ingreso-campo id=ids.nombre name="itemNombre" label="Nombre del bien" value=nombre error=errores.nombre required=true maxlength=100 placeholder="Ej.: Paquete de fideos" autocomplete="off" class="bien-nombre"}}
 
+    <div class="field bien-categoria">
+      <label for="item-{{n}}-categoriaId">Categoría <span class="obligatorio" aria-hidden="true">*</span></label>
+      <select id="item-{{n}}-categoriaId" name="itemCategoriaId" required data-categoria>
+        <option value="">Elegí una categoría</option>
+        {{#each categorias}}<option value="{{valor}}"{{#if seleccionado}} selected{{/if}}>{{texto}}</option>{{/each}}
+      </select>
+    </div>
+
     <div class="field bien-subcategoria{{#if errores.subcategoriaId}} tiene-error{{/if}}">
       <label for="item-{{n}}-subcategoriaId">Subcategoría <span class="obligatorio" aria-hidden="true">*</span></label>
-      <select id="item-{{n}}-subcategoriaId" name="itemSubcategoriaId" required data-subcategoria{{#if errores.subcategoriaId}} aria-invalid="true" aria-describedby="item-{{n}}-subcategoriaId-error"{{/if}}>
-        <option value="">Elegí una subcategoría</option>
-        {{#each grupos}}
-        <optgroup label="{{categoria}}">
-          {{#each opciones}}<option value="{{valor}}" data-perecedero="{{perecedero}}" data-estado-uso="{{requiereEstadoUso}}"{{#if seleccionado}} selected{{/if}}>{{texto}}</option>{{/each}}
-        </optgroup>
-        {{/each}}
+      <select id="item-{{n}}-subcategoriaId" name="itemSubcategoriaId" required data-subcategoria{{#unless categoriaSeleccionada}} disabled{{/unless}}{{#if errores.subcategoriaId}} aria-invalid="true" aria-describedby="item-{{n}}-subcategoriaId-error"{{/if}}>
+        <option value="">{{textoSubcategoria}}</option>
+        {{#each subcategorias}}<option value="{{valor}}" data-categoria="{{categoria}}" data-perecedero="{{perecedero}}" data-estado-uso="{{requiereEstadoUso}}"{{#if oculta}} hidden{{/if}}{{#if seleccionada}} selected{{/if}}>{{texto}}</option>{{/each}}
       </select>
       {{#if errores.subcategoriaId}}<p class="field-error" id="item-{{n}}-subcategoriaId-error">{{errores.subcategoriaId}}</p>{{/if}}
     </div>

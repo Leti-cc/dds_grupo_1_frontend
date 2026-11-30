@@ -16,6 +16,7 @@ test("mapea los estados de entrega a sus etiquetas", () => {
   assert.equal(statusLabel("EN_TRASLADO"), "En camino");
   assert.equal(statusLabel("ENTREGADA"), "Entregada");
   assert.equal(statusLabel("NO_RECIBIDA"), "No recibida");
+  assert.equal(statusLabel("VENCIDA"), "Dada de baja");
 });
 
 test("fechaRelativa expresa minutos, horas y días", () => {

@@ -246,7 +246,7 @@ router.post("/:id/vencer", (req, res) =>
     req,
     res,
     (id) => donaciones.marcarVencida(req, id),
-    (id) => `La donación #${id} se marcó como vencida.`,
+      (id) => `La donación #${id} se dio de baja correctamente.`,
   ),
 );
 

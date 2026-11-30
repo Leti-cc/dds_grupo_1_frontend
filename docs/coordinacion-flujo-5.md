@@ -179,7 +179,7 @@ De la sección 9 del plan. Si no se hacen, el front tiene un comportamiento alte
 | `GET /api/donaciones/paginadas?estado=&subcategoriaId=&page=&size=` → `PaginaDTO<DonacionDTO>`, como describe la sección 9 del plan (controller nuevo, `estado` opcional y repetible, orden por `fechaIngreso` descendente, `size` máximo 50) | La pestaña "Todas" muestra la lista completa sin paginar (punto 1). Cuando exista, solo cambia `listarDonaciones` y se suma `paginacion.hbs` a la vista |
 | `historialEstados` en `DonacionDTO` | La línea de tiempo no muestra fechas |
 | Filtro `soloConCoincidencias` en `/pendientes` | "Asignaciones sugeridas" usa la aproximación de la sección 6.5 |
-| `motivo` por candidato | El panel no explica por qué se sugiere cada entidad |
+| `motivo` y `puntaje` por candidato en `RankingDonacionDTO` | El panel los muestra si vienen en la respuesta; si falta el motivo, lo indica explícitamente |
 | `GET /ejecuciones/ultima` | La ayuda dice "cada noche" en vez de la hora del último cálculo |
 | Controles de seguridad (`// TODO flujo 1`) | Los controles F7 y F8 del BFF son la única barrera |
 

@@ -4,6 +4,8 @@
   <div>
     <strong>{{entidadNombre}}</strong>
     <small>{{direccion}}</small>
+    {{#if puntajeTexto}}<small class="candidato-puntaje">Puntaje: {{puntajeTexto}}</small>{{/if}}
+    {{#if motivo}}<small class="candidato-motivo">Motivo: {{motivo}}</small>{{else}}<small class="candidato-motivo">El ranking no informó un motivo.</small>{{/if}}
   </div>
   <button class="button button-primary button-small" type="button" data-dialog-open="{{dialogId}}" aria-label="Asignar a {{entidadNombre}}">Asignar</button>
   <dialog class="dialog" id="{{dialogId}}" aria-labelledby="{{dialogId}}-titulo" aria-describedby="{{dialogId}}-texto">

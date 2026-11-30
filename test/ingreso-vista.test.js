@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gruposSubcategoria, pasosIngreso, vistaDonante, vistaFilas, vistaResultadoImportacion, vistaSegmentacion } from "../src/lib/ingreso-vista.js";
+import { opcionesCategoria, pasosIngreso, vistaDonante, vistaFilas, vistaResultadoImportacion, vistaSegmentacion } from "../src/lib/ingreso-vista.js";
 
 test("pasosIngreso marca hecho, actual y pendiente", () => {
   const pasos = pasosIngreso(2, { 1: "/x" });
@@ -19,14 +19,26 @@ test("vistaDonante resuelve humana y jurídica", () => {
   assert.equal(j.email, "—");
 });
 
-test("gruposSubcategoria agrupa por categoría con sus banderas", () => {
-  const g = gruposSubcategoria([
-    { id: 2, nombre: "Sillas", categoriaNombre: "Mobiliario", requiereEstadoUso: true },
-    { id: 1, nombre: "Arroz", categoriaNombre: "Alimentos", perecedero: true },
-  ], 1);
-  assert.deepEqual(g.map((x) => x.categoria), ["Alimentos", "Mobiliario"]);
-  assert.equal(g[0].opciones[0].seleccionado, true);
-  assert.equal(g[1].opciones[0].requiereEstadoUso, true);
+test("opcionesCategoria ofrece categorías únicas, ordenadas y selecciona la que contiene la subcategoría", () => {
+  const subs = [
+    { id: 2, nombre: "Sillas", categoriaId: 20, categoriaNombre: "Mobiliario", requiereEstadoUso: true },
+    { id: 1, nombre: "Arroz", categoriaId: 10, categoriaNombre: "Alimentos", perecedero: true },
+    { id: 3, nombre: "Mesas", categoriaId: 20, categoriaNombre: "Mobiliario" },
+  ];
+  assert.deepEqual(opcionesCategoria(subs, 20), [
+    { valor: "10", texto: "Alimentos", seleccionado: false },
+    { valor: "20", texto: "Mobiliario", seleccionado: true },
+  ]);
+  const [mobiliario, arroz] = vistaFilas([{ subcategoriaId: "2" }, {}], subs);
+  assert.equal(mobiliario.categorias.find((opcion) => opcion.seleccionado).valor, "20");
+  assert.deepEqual(mobiliario.subcategorias.map(({ texto, oculta, requiereEstadoUso }) => [texto, oculta, requiereEstadoUso]), [
+    ["Arroz", true, false],
+    ["Mesas", false, false],
+    ["Sillas", false, true],
+  ]);
+  assert.equal(arroz.categoriaSeleccionada, false);
+  assert.equal(arroz.subcategorias.every((opcion) => !opcion.oculta), true);
+  assert.equal(arroz.textoSubcategoria, "Primero elegí una categoría");
 });
 
 test("vistaFilas muestra los campos según la subcategoría", () => {
@@ -34,6 +46,7 @@ test("vistaFilas muestra los campos según la subcategoría", () => {
   const [a, b] = vistaFilas([{ subcategoriaId: "1" }, { subcategoriaId: "2" }], subs);
   assert.deepEqual([a.muestraVencimiento, a.muestraMedida, a.muestraEstadoUso], [true, true, false]);
   assert.deepEqual([b.muestraVencimiento, b.muestraMedida, b.muestraEstadoUso], [false, false, true]);
+  assert.deepEqual([a.categorias.find((opcion) => opcion.seleccionado).texto, b.subcategorias.find((opcion) => opcion.seleccionada).texto], ["A", "Silla"]);
   assert.equal(b.ids.nombre, "item-2-nombre");
 });
 

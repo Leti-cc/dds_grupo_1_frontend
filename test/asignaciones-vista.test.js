@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  avisoVencimiento,
   conParametros,
   etiquetaLista,
   opcionesEstado,
@@ -18,8 +17,8 @@ import {
 
 const HOY = new Date(2026, 10, 8, 12, 0); // 08/11/2026
 
-test("vistaEstado traduce los estados, incluido VENCIDA, y tolera uno desconocido", () => {
-  assert.deepEqual(vistaEstado("VENCIDA"), { codigo: "VENCIDA", texto: "Vencida", clase: "tag-red" });
+test("vistaEstado traduce los estados, incluido el estado de baja, y tolera uno desconocido", () => {
+  assert.deepEqual(vistaEstado("VENCIDA"), { codigo: "VENCIDA", texto: "Dada de baja", clase: "tag-red" });
   assert.equal(vistaEstado("EN_TRASLADO").texto, "En camino");
   assert.equal(vistaEstado("EN_REVISION").texto, "En revision");
   assert.equal(vistaEstado("EN_REVISION").clase, "tag-neutral");
@@ -96,7 +95,13 @@ test("vistaRanking con coincidencias arma una sola lista con sus diálogos", () 
       estado: "CALCULADO",
       tieneCoincidencias: true,
       fechaCalculo: "2026-11-08T03:02:00",
-      listas: [{ tipo: "COINCIDENCIAS", entidades: [{ posicion: 1, entidadId: 4, entidadNombre: "Hogar Los Peques", direccion: "Av. Siempreviva 742" }] }],
+      listas: [{
+        tipo: "COINCIDENCIAS",
+        entidades: [
+          { posicion: 1, entidadId: 4, entidadNombre: "Hogar Los Peques", direccion: "Av. Siempreviva 742", puntaje: 10, motivo: "Necesita camperas de abrigo (10)" },
+          { posicion: 2, entidadId: 5, entidadNombre: "Comedor del Sur" },
+        ],
+      }],
     },
   });
   assert.equal(ranking.pendiente, false);
@@ -106,6 +111,10 @@ test("vistaRanking con coincidencias arma una sola lista con sus diálogos", () 
   const [candidato] = ranking.listas[0].candidatos;
   assert.equal(candidato.dialogId, "asignar-0-4");
   assert.equal(candidato.confirmacion, "¿Asignar la donación #128 (Ropa de abrigo) a Hogar Los Peques?");
+  assert.equal(candidato.puntajeTexto, "10");
+  assert.equal(candidato.motivo, "Necesita camperas de abrigo (10)");
+  assert.equal(ranking.listas[0].candidatos[1].puntajeTexto, null);
+  assert.equal(ranking.listas[0].candidatos[1].motivo, null);
   assert.equal(ranking.sinCandidatos, false);
 });
 
@@ -134,14 +143,6 @@ test("vistaRanking pendiente no tiene listas", () => {
   assert.deepEqual(ranking.listas, []);
 });
 
-test("avisoVencimiento avisa si no hay fechas o ninguna venció", () => {
-  assert.equal(avisoVencimiento([{ nombre: "Campera" }], HOY), "Ningún ítem tiene fecha de vencimiento cargada.");
-  assert.equal(avisoVencimiento([{ fechaVencimiento: "2026-12-01" }], HOY), "Según la fecha cargada, todavía no venció.");
-  assert.equal(avisoVencimiento([{ fechaVencimiento: "2026-11-08" }], HOY), "Según la fecha cargada, todavía no venció.");
-  assert.equal(avisoVencimiento([{ fechaVencimiento: "2026-12-01" }, { fechaVencimiento: "2026-11-07" }], HOY), null);
-  assert.equal(avisoVencimiento([], HOY), "Ningún ítem tiene fecha de vencimiento cargada.");
-});
-
 test("vistaDonacion formatea ítems, estado y vencimiento", () => {
   const donacion = vistaDonacion(
     {
@@ -163,7 +164,6 @@ test("vistaDonacion formatea ítems, estado y vencimiento", () => {
     vencimientoTexto: "01/11/2026",
     vencido: true,
   });
-  assert.equal(donacion.avisoVencimiento, null);
   assert.equal(donacion.entidadNombre, null);
 });
 
@@ -193,7 +193,7 @@ test("pasosLinea del admin arranca en depósito y tiene la rama de vencida", () 
     "pendiente",
   ]);
   const vencida = pasosLinea("VENCIDA", { desdeDeposito: true });
-  assert.deepEqual(vencida.map((paso) => paso.texto), ["En depósito", "Vencida"]);
+  assert.deepEqual(vencida.map((paso) => paso.texto), ["En depósito", "Dada de baja"]);
   assert.equal(vencida[1].fallido, true);
 });
 
