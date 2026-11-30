@@ -48,11 +48,13 @@ export function modificarCamion(req, patente, camion) {
   );
 }
 
-export function darDeBajaCamion(req, patente) {
-  return llamar(req, `/camiones/${segmento(patente)}`, { method: "DELETE" }, {
-    500: `No se pudo dar de baja el camión ${patente}. Revisá que no tenga una ruta activa.`,
-    default: `No se pudo dar de baja el camión ${patente}.`,
-  });
+/**
+ * Se puede dar de baja aunque esté en trayecto: el backend marca sus entregas en camino como
+ * no recibidas con el motivo, que llega en la notificación a la entidad y al donante.
+ */
+export function darDeBajaCamion(req, patente, motivo) {
+  const consulta = motivo ? `?${new URLSearchParams({ motivo })}` : "";
+  return llamar(req, `/camiones/${segmento(patente)}${consulta}`, { method: "DELETE" }, `No se pudo dar de baja el camión ${patente}.`);
 }
 
 export function obtenerRutaActiva(req, patente) {

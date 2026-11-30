@@ -20,6 +20,7 @@ const VISTA_CAMIONES = "admin/logistica/camiones";
 const VISTA_EDITAR = "admin/logistica/camion-editar";
 const VISTA_ENTREGAS = "admin/logistica/entregas";
 const VISTA_MAPA = "admin/logistica/mapa";
+const MAX_MOTIVO_BAJA = 250;
 
 const BANNER_PLANIFICACION =
   "Se envió la solicitud de planificación. Las rutas aparecerán cuando el optimizador responda.";
@@ -154,8 +155,9 @@ router.post("/camiones/:patente/editar", async (req, res) => {
 
 router.post("/camiones/:patente/baja", async (req, res) => {
   const { patente } = req.params;
+  const motivo = String(req.body?.motivo ?? "").trim().slice(0, MAX_MOTIVO_BAJA);
   try {
-    await logistica.darDeBajaCamion(req, patente);
+    await logistica.darDeBajaCamion(req, patente, motivo);
     req.flash({ type: "success", toast: `Camión ${patente} dado de baja.` });
   } catch (error) {
     req.flash({ type: "error", toast: mensajeDe(error, `No se pudo dar de baja el camión ${patente}.`) });

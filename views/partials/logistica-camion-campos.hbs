@@ -5,7 +5,7 @@
     {{#unless soloLectura}}
     <span class="tooltip-wrap">
       <button class="tooltip-trigger" type="button" aria-label="Ayuda sobre la patente" aria-describedby="{{prefijo}}-patente-tip">?</button>
-      <span class="tooltip" id="{{prefijo}}-patente-tip" role="tooltip">Formato viejo (ABC123) o Mercosur (AB123CD), sin espacios ni guiones</span>
+      <span class="tooltip" id="{{prefijo}}-patente-tip" role="tooltip">Patente de cualquier país: de 4 a 10 letras y números (ej.: AB123CD, ABC123, ABC1D23, ABCD123). Los espacios y guiones se quitan solos</span>
     </span>
     {{/unless}}
   </div>
@@ -13,7 +13,7 @@
   <input id="{{prefijo}}-patente" name="patente" value="{{valores.patente}}" readonly aria-describedby="{{prefijo}}-patente-nota">
   <p class="field-note" id="{{prefijo}}-patente-nota">La patente no se puede modificar.</p>
   {{else}}
-  <input id="{{prefijo}}-patente" name="patente" value="{{valores.patente}}" required autofocus maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: AB123CD o ABC123" pattern="^[A-Z]{3}[0-9]{3}$|^[A-Z]{2}[0-9]{3}[A-Z]{2}$" title="Formato ABC123 o AB123CD, sin espacios ni guiones" data-mayusculas{{#if errores.patente}} aria-invalid="true" aria-describedby="{{prefijo}}-patente-error"{{/if}}>
+  <input id="{{prefijo}}-patente" name="patente" value="{{valores.patente}}" required autofocus minlength="4" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: AB123CD, ABC123 o ABC1D23" title="De 4 a 10 letras y números, con al menos una letra y un número" data-mayusculas{{#if errores.patente}} aria-invalid="true" aria-describedby="{{prefijo}}-patente-error"{{/if}}>
   {{#if errores.patente}}<p class="field-error" id="{{prefijo}}-patente-error">{{errores.patente}}</p>{{/if}}
   {{/if}}
 </div>
