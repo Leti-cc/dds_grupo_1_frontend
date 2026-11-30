@@ -1,0 +1,53 @@
+<link rel="stylesheet" href="/css/ingreso.css">
+<div class="asignaciones ingreso">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Bienvenida a DonaTrack</p>
+      <h1>Completá tu perfil de donante</h1>
+      <p class="lead">Ingresaste con tu cuenta de Google ({{email}}). Necesitamos algunos datos más para registrarte como donante.</p>
+    </div>
+  </section>
+
+  <section class="surface-card section-block" aria-labelledby="perfil-titulo">
+    <div class="section-heading">
+      <div><h2 id="perfil-titulo">Tus datos</h2><p class="section-description">Los campos con <span class="obligatorio" aria-hidden="true">*</span><span class="visually-hidden">asterisco</span> son obligatorios.</p></div>
+    </div>
+
+    <nav class="segmentado" aria-label="Tipo de donante">
+      <a class="segmentado-opcion{{#if esHumana}} is-active{{/if}}" href="/completar-perfil"{{#if esHumana}} aria-current="page"{{/if}}>Persona humana</a>
+      <a class="segmentado-opcion{{#if esJuridica}} is-active{{/if}}" href="/completar-perfil?tipo=JURIDICA"{{#if esJuridica}} aria-current="page"{{/if}}>Persona jurídica</a>
+    </nav>
+
+    {{> ingreso-errores}}
+    {{#if errorGeneral}}<p class="notice notice-error" role="alert">{{errorGeneral}}</p>{{/if}}
+
+    <form id="completar-perfil-form" class="form-grid ingreso-form" method="post" action="/completar-perfil">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="tipo" value="{{#if esJuridica}}JURIDICA{{else}}HUMANA{{/if}}">
+      {{#if esHumana}}
+        {{> ingreso-campo id="nombre" name="nombre" label="Nombre" value=valores.nombre error=errores.nombre required=true maxlength=60 autocomplete="given-name"}}
+        {{> ingreso-campo id="apellido" name="apellido" label="Apellido" value=valores.apellido error=errores.apellido required=true maxlength=60 autocomplete="family-name"}}
+        {{> ingreso-campo id="dni" name="dni" label="DNI" value=valores.dni error=errores.dni required=true maxlength=12 inputmode="numeric" placeholder="Solo números" autocomplete="off"}}
+        {{> ingreso-campo id="edad" name="edad" label="Edad" value=valores.edad error=errores.edad required=true type="number" min="1" max="120" inputmode="numeric"}}
+        {{> ingreso-select id="genero" name="genero" label="Género" options=generos error=errores.genero}}
+        {{> ingreso-campo id="direccion" name="direccion" label="Dirección" value=valores.direccion error=errores.direccion required=true maxlength=150 placeholder="Calle, número y localidad" autocomplete="street-address" class="form-full"}}
+      {{else}}
+        {{> ingreso-campo id="razonSocial" name="razonSocial" label="Razón social" value=valores.razonSocial error=errores.razonSocial required=true maxlength=100 autocomplete="organization"}}
+        {{> ingreso-select id="tipoPersonaJuridica" name="tipoPersonaJuridica" label="Tipo de organización" options=tiposJuridica error=errores.tipoPersonaJuridica required=true}}
+        {{> ingreso-campo id="cuit" name="cuit" label="CUIT" value=valores.cuit error=errores.cuit required=true maxlength=13 inputmode="numeric" placeholder="30-12345678-9" hint="Con o sin guiones." autocomplete="off"}}
+        {{> ingreso-campo id="rubro" name="rubro" label="Rubro" value=valores.rubro error=errores.rubro required=true maxlength=80 placeholder="Ej.: Alimentos, Textil, Educación" autocomplete="off"}}
+      {{/if}}
+      <div class="field form-full">
+        <label for="email-google">Correo electrónico</label>
+        <input id="email-google" type="email" value="{{email}}" readonly aria-describedby="email-google-ayuda">
+        <p class="field-hint" id="email-google-ayuda">Es el de tu cuenta de Google y no se puede cambiar. Lo usamos para las notificaciones.</p>
+      </div>
+
+      <div class="form-full acciones-form">
+        <button class="button button-primary" type="submit" data-busy-text="Guardando…">Guardar y continuar</button>
+      </div>
+    </form>
+    <form method="post" action="/logout"><button class="button button-outline button-small" type="submit">Salir sin completar</button></form>
+  </section>
+</div>
+<script type="module" src="/js/ingreso/comun.js"></script>

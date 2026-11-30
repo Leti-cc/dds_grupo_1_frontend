@@ -6,7 +6,7 @@ import express from "express";
 import { engine } from "express-handlebars";
 import session from "express-session";
 import { flash } from "./middleware/flash.js";
-import { refreshSession, requireRole } from "./middleware/auth.js";
+import { refreshSession, requirePerfilCompleto, requireRole } from "./middleware/auth.js";
 import { layoutLocals } from "./middleware/locals.js";
 import adminRoutes from "./routes/admin.js";
 import asignacionesRoutes from "./routes/asignaciones.js";
@@ -73,7 +73,7 @@ app.use(layoutLocals);
 
 app.use(publicRoutes);
 app.use(authRoutes);
-app.use("/donante", requireRole("DONANTE"));
+app.use("/donante", requireRole("DONANTE"), requirePerfilCompleto);
 app.use(donorRoutes);
 app.use("/entidad", requireRole("ENTIDAD"));
 app.use(entityRoutes);

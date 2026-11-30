@@ -1,5 +1,17 @@
 import { AUTH_DEV_BYPASS } from "../src/config.js";
+import { necesitaCompletarPerfil, URL_COMPLETAR_PERFIL } from "../src/lib/perfil-donante.js";
 import { authService } from "../src/services/auth-service.js";
+
+/**
+ * Un donante que entró con Google y todavía no completó el perfil no tiene donanteId: sin esto, las
+ * secciones de donante se verían vacías. Se lo manda a completar el perfil primero.
+ */
+export function requirePerfilCompleto(req, res, next) {
+  if (!AUTH_DEV_BYPASS && necesitaCompletarPerfil(req.session?.user)) {
+    return res.redirect(URL_COMPLETAR_PERFIL);
+  }
+  return next();
+}
 
 /**
  * Renueva el access token de Keycloak antes de que venza, así las APIs nunca reciben un token expirado.

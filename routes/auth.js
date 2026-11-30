@@ -2,6 +2,19 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import { KEYCLOAK_REDIRECT_URI, SOCIAL_LOGIN_PROVIDERS, SOCIAL_PROVIDER_NAMES } from "../src/config.js";
 import { field, formErrorStatus, getRoleRoute } from "../src/lib/page-data.js";
+import {
+  CAMPOS_DONANTE_HUMANA,
+  CAMPOS_DONANTE_JURIDICA,
+  construirDonante,
+  leerTipoDonante,
+} from "../src/lib/ingreso-validacion.js";
+import { opcionesGenero, opcionesTipoJuridica, resumenErrores } from "../src/lib/ingreso-vista.js";
+import {
+  datosDelFormulario,
+  destinoTrasLogin,
+  necesitaCompletarPerfil,
+  URL_COMPLETAR_PERFIL,
+} from "../src/lib/perfil-donante.js";
 import { authService, incentivosUsernameFor } from "../src/services/auth-service.js";
 import { donatrackService } from "../src/services/donatrack-service.js";
 
@@ -150,14 +163,19 @@ async function linkDomainAccount(req, user) {
   } else if (user.role === "DONANTE") {
     try {
       const donor = await donatrackService.getDonorByIdentity(req, user.id);
-      req.session.user.donanteId = donor.id;
-      req.session.user.incentivosUsuario = incentivosUsernameFor(donor);
+      guardarDonanteEnSesion(req, donor);
     } catch (error) {
-      // Un donante nuevo por social login todavía no tiene registro: entra igual y las secciones lo avisan.
+      // Un donante nuevo por social login todavía no tiene registro: se le pide completar el perfil.
       if (error.status !== 404) throw error;
-      req.flash?.({ type: "info", toast: "Tu cuenta todavía no tiene donaciones registradas en DonaTrack." });
+      req.session.user.perfilPendiente = true;
     }
   }
+}
+
+function guardarDonanteEnSesion(req, donor) {
+  req.session.user.donanteId = donor.id;
+  req.session.user.incentivosUsuario = incentivosUsernameFor(donor);
+  delete req.session.user.perfilPendiente;
 }
 
 router.get("/auth/callback", async (req, res) => {
@@ -177,7 +195,7 @@ router.get("/auth/callback", async (req, res) => {
 
   try {
     await linkDomainAccount(req, user);
-    return res.redirect(getRoleRoute(user.role));
+    return res.redirect(destinoTrasLogin(req.session.user));
   } catch (error) {
     console.error("[auth] No se pudo vincular la cuenta con Donaciones:", error.message);
     const logoutUrl = await authService.logout(req);
@@ -193,6 +211,76 @@ router.get("/auth/callback", async (req, res) => {
       ssoLogoutUrl: logoutUrl === "/" ? undefined : logoutUrl,
     });
   }
+});
+
+/* ---------- Completar perfil (primer ingreso con Google) ---------- */
+
+function renderCompletarPerfil(req, res, { tipo = "HUMANA", valores = {}, errores = {}, errorGeneral } = {}, status = 200) {
+  const esJuridica = tipo === "JURIDICA";
+  const user = req.session.user;
+  res.status(status).render("completar-perfil", {
+    title: "Completá tu perfil",
+    csrfToken: formToken(req, "perfil"),
+    esHumana: !esJuridica,
+    esJuridica,
+    email: user.email,
+    nombreSugerido: user.nombre,
+    valores,
+    errores,
+    errorGeneral,
+    resumen: resumenErrores(errores, esJuridica ? CAMPOS_DONANTE_JURIDICA : CAMPOS_DONANTE_HUMANA),
+    generos: opcionesGenero(valores.genero ?? ""),
+    tiposJuridica: opcionesTipoJuridica(valores.tipoPersonaJuridica ?? "EMPRESA"),
+  });
+}
+
+/** Solo entra quien inició sesión como donante y todavía no tiene registro en Donaciones. */
+function soloPerfilPendiente(req, res, next) {
+  const user = req.session?.user;
+  if (!user || !req.session.accessToken) {
+    req.flash({ type: "info", toast: "Iniciá sesión para completar tu perfil." });
+    return res.redirect("/login");
+  }
+  if (!necesitaCompletarPerfil(user)) return res.redirect(getRoleRoute(user.role));
+  return next();
+}
+
+router.get(URL_COMPLETAR_PERFIL, soloPerfilPendiente, (req, res) => {
+  const tipo = leerTipoDonante(req.query.tipo);
+  // Prellenado con el nombre que informa Google ("Ana Pérez" → nombre "Ana", apellido "Pérez").
+  const [nombre = "", ...resto] = String(req.session.user.nombre ?? "").split(" ");
+  renderCompletarPerfil(req, res, { tipo, valores: tipo === "HUMANA" ? { nombre, apellido: resto.join(" ") } : {} });
+});
+
+router.post(URL_COMPLETAR_PERFIL, soloPerfilPendiente, async (req, res) => {
+  if (!hasValidFormToken(req, "perfil")) {
+    return renderCompletarPerfil(req, res, { errorGeneral: "La sesión del formulario venció. Recargá la página e intentá de nuevo." }, 403);
+  }
+  const { donante, errores, valores } = construirDonante(datosDelFormulario(req.body, req.session.user));
+  if (!donante) {
+    return renderCompletarPerfil(req, res, { tipo: valores.tipo, valores, errores }, 422);
+  }
+  try {
+    const creado = await donatrackService.registerOwnDonor(req, donante);
+    guardarDonanteEnSesion(req, creado);
+  } catch (error) {
+    // 409: ya existe (por ejemplo, otra pestaña lo creó recién). Se vuelve a vincular en vez de fallar.
+    if (error.status === 409) {
+      try {
+        guardarDonanteEnSesion(req, await donatrackService.getDonorByIdentity(req, req.session.user.id));
+      } catch {
+        return renderCompletarPerfil(req, res, { tipo: valores.tipo, valores, errores: {},
+          errorGeneral: error.mensajeUsuario || "Ya existe un donante con ese correo. Contactá a la administración." }, 409);
+      }
+    } else {
+      console.error("[auth] No se pudo registrar el perfil de donante:", error.message);
+      return renderCompletarPerfil(req, res, { tipo: valores.tipo, valores, errores: {},
+        errorGeneral: error.mensajeUsuario || "No pudimos guardar tu perfil. Intentá de nuevo." }, formErrorStatus(error));
+    }
+  }
+  delete req.session.formTokens?.perfil;
+  req.flash({ type: "success", toast: "¡Listo! Tu perfil de donante quedó registrado." });
+  return res.redirect(getRoleRoute("DONANTE"));
 });
 
 router.post("/logout", async (req, res) => {
