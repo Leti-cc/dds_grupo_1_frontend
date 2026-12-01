@@ -82,6 +82,15 @@ test("un 500 da un ApiError con mensaje de la acción, sin el JSON de Spring", a
   });
 });
 
+test("darDeBajaCamion manda el motivo solo cuando hay uno", async () => {
+  responder(200, "ok", "text/plain");
+  await logistica.darDeBajaCamion(REQ, "AB123CD", "choque en ruta");
+  await logistica.darDeBajaCamion(REQ, "AB123CD", "");
+  assert.match(llamadas[0].url, /\/camiones\/AB123CD\?motivo=choque\+en\+ruta$/);
+  assert.equal(llamadas[0].init.method, "DELETE");
+  assert.match(llamadas[1].url, /\/camiones\/AB123CD$/);
+});
+
 test("un 500 al crear se informa como patente repetida", async () => {
   responder(500, SPRING_500, "application/json");
   await assert.rejects(logistica.crearCamion(REQ, { patente: "AB123CD" }), {

@@ -7,7 +7,7 @@
   {{> logistica-tabs}}
 
   <aside class="hint" data-hint="logistica-camiones" aria-label="Ayuda" hidden>
-    <p>Acá gestionás la flota. Un camión con ruta activa no se puede dar de baja hasta que termine sus entregas.</p>
+    <p>Acá gestionás la flota. Si un camión en ruta tiene un problema (choque, avería), podés darlo de baja: sus entregas en camino quedan como no recibidas y se avisa a la entidad y al donante.</p>
     <button class="hint-close" type="button" aria-label="Cerrar ayuda" data-hint-close><span aria-hidden="true">×</span></button>
   </aside>
 
@@ -42,14 +42,7 @@
             <td role="cell" data-label="Acciones">
               <div class="table-actions">
                 <a class="button button-outline button-small" href="/admin/logistica/camiones/{{patenteUrl}}/editar" aria-label="Editar camión {{patente}}">Editar</a>
-                {{#if enRuta}}
-                <span class="tooltip-wrap">
-                  <button class="button button-outline button-small" type="button" aria-disabled="true" aria-label="Dar de baja el camión {{patente}}" aria-describedby="baja-tip-{{@index}}">Dar de baja</button>
-                  <span class="tooltip tooltip-end" id="baja-tip-{{@index}}" role="tooltip">Tiene una ruta activa: no se puede dar de baja</span>
-                </span>
-                {{else}}
                 <button class="button button-outline button-small" type="button" data-dialog-open="baja-{{@index}}" aria-label="Dar de baja el camión {{patente}}">Dar de baja</button>
-                {{/if}}
               </div>
             </td>
           </tr>
@@ -63,16 +56,27 @@
   {{/if}}
 
   {{#each camiones}}
-  {{#unless enRuta}}
   <dialog class="dialog" id="baja-{{@index}}" aria-labelledby="baja-titulo-{{@index}}" aria-describedby="baja-texto-{{@index}}">
+    {{#if enRuta}}
+    <h2 id="baja-titulo-{{@index}}">Dar de baja en trayecto</h2>
+    <p id="baja-texto-{{@index}}">El camión {{patente}} tiene una ruta activa. Las entregas que lleva en camino quedan como <strong>no recibidas</strong> con este motivo y se avisa a la entidad, al donante y a la administración. Las que todavía no salieron vuelven a quedar pendientes para la próxima planificación.</p>
+    <form class="form-stack" id="baja-form-{{@index}}" method="post" action="/admin/logistica/camiones/{{patenteUrl}}/baja">
+      <label class="field"><span>Motivo</span>
+        <textarea name="motivo" rows="3" maxlength="250" required placeholder="Ej.: choque en ruta, avería del motor"></textarea></label>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+        <button class="button button-danger" type="submit" data-busy-text="Dando de baja…">Dar de baja</button>
+      </div>
+    </form>
+    {{else}}
     <h2 id="baja-titulo-{{@index}}">Confirmar baja</h2>
     <p id="baja-texto-{{@index}}">¿Dar de baja el camión {{patente}}? Deja de estar disponible para planificar rutas.</p>
     <form class="dialog-actions" id="baja-form-{{@index}}" method="post" action="/admin/logistica/camiones/{{patenteUrl}}/baja">
       <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
       <button class="button button-danger" type="submit" data-busy-text="Dando de baja…">Dar de baja</button>
     </form>
+    {{/if}}
   </dialog>
-  {{/unless}}
   {{/each}}
 
   <dialog class="dialog" id="alta-camion" aria-labelledby="alta-titulo"{{#if abrirAlta}} data-dialog-abierto{{/if}}>

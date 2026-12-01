@@ -1,5 +1,9 @@
-// Formatos argentinos: viejo (ABC123) o Mercosur (AB123CD).
-export const PATRON_PATENTE = /^[A-Z]{3}[0-9]{3}$|^[A-Z]{2}[0-9]{3}[A-Z]{2}$/;
+// Patentes de cualquier país (ABC123, AB123CD, ABC1D23, ABCD123, 1234ABC, ...): de 4 a 10 letras y
+// números, con al menos una letra y un número. Es la misma regla que valida el Servicio de Logística.
+export const PATRON_PATENTE = /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{4,10}$/;
+
+/** Mayúsculas y sin espacios, guiones ni puntos: "ab-123 cd" queda "AB123CD". */
+export const normalizarPatente = (texto) => String(texto ?? "").toUpperCase().replace(/[\s.-]/g, "");
 
 const CAMPOS_NUMERICOS = [
   ["capacidadCarga", "la capacidad de carga"],
@@ -18,7 +22,7 @@ const leer = (body, campo) => String(body?.[campo] ?? "").trim();
  */
 export function validarCamion(body, { patente } = {}) {
   const errores = {};
-  const patenteFinal = patente ?? leer(body, "patente").toUpperCase();
+  const patenteFinal = patente ?? normalizarPatente(leer(body, "patente"));
   const valores = { patente: patenteFinal };
   const datos = { patente: patenteFinal };
 
@@ -26,7 +30,7 @@ export function validarCamion(body, { patente } = {}) {
     if (!patenteFinal) {
       errores.patente = "Ingresá la patente.";
     } else if (!PATRON_PATENTE.test(patenteFinal)) {
-      errores.patente = "Usá el formato ABC123 o AB123CD, sin espacios ni guiones.";
+      errores.patente = "Usá de 4 a 10 letras y números, con al menos una letra y un número.";
     }
   }
 
