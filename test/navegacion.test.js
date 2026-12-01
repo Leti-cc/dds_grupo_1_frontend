@@ -30,11 +30,11 @@ test("en las donaciones de la entidad se marca solo esa pestaña, no también En
 
 test("administración ve sus pestañas y no las de donante/entidad", () => {
   const links = etiquetas(navigationFor({ role: "ADMIN" }, "/", { bypass: false }));
-  assert.deepEqual(links, [...PUBLICOS, "Administración", "Donaciones", "Logística", "Rankings"]);
+  assert.deepEqual(links, [...PUBLICOS, "Administración", "Donaciones", "Logística", "Categorías", "Rankings"]);
 });
 
 test("con AUTH_DEV_BYPASS se ve todo", () => {
-  assert.equal(navigationFor(null, "/", { bypass: true }).length, 10);
+  assert.equal(navigationFor(null, "/", { bypass: true }).length, 11);
 });
 
 test("la misma navegación en páginas públicas y privadas (marca la activa)", () => {

@@ -11,6 +11,7 @@ import { layoutLocals } from "./middleware/locals.js";
 import adminRoutes from "./routes/admin.js";
 import asignacionesRoutes from "./routes/asignaciones.js";
 import authRoutes from "./routes/auth.js";
+import categoriasRoutes from "./routes/categorias.js";
 import donacionesEntidadRoutes from "./routes/donaciones-entidad.js";
 import donacionesDonanteRoutes from "./routes/donaciones-donante.js";
 import donorRoutes from "./routes/donor.js";
@@ -80,6 +81,7 @@ app.use(entityRoutes);
 app.use("/administracion", requireRole("ADMIN"));
 app.use(adminRoutes);
 app.use("/admin/logistica", requireRole("ADMIN"), logisticaRoutes);
+app.use("/admin/categorias", requireRole("ADMIN"), categoriasRoutes);
 // Flujo 3 (ingreso): va ANTES que asignaciones, cuya ruta /:id se llevaría /nueva e /importar.
 app.use("/admin/donaciones", requireRole("ADMIN"), ingresoRoutes);
 app.use("/donante/donaciones", requireRole("DONANTE"), donacionesDonanteRoutes);

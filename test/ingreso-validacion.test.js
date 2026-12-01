@@ -25,14 +25,30 @@ test("leerBusqueda pide 2 caracteres y no busca sin texto", () => {
 });
 
 test("construirDonante humana valida y arma el cuerpo del backend", () => {
-  const ok = construirDonante({ tipo: "HUMANA", nombre: "Ana", apellido: "Pérez", dni: "12.345.678", edad: "30", direccion: "Calle 1", email: "a@b.com" });
+  const ok = construirDonante({ tipo: "HUMANA", nombre: "Ana", apellido: "Pérez", tipoDocumento: "DNI", numeroDocumento: "12.345.678", edad: "30", direccion: "Calle 1", email: "a@b.com" });
   assert.deepEqual(ok.errores, {});
-  assert.equal(ok.donante.dni, "12345678");
+  assert.equal(ok.donante.tipoDocumento, "DNI");
+  assert.equal(ok.donante.numeroDocumento, "12345678");
   assert.deepEqual(ok.donante.contactoPredeterminado, { medio: "MAIL", valor: "a@b.com" });
   assert.equal(ok.donante.tipoUsuario, "PERSONA");
-  const mal = construirDonante({ tipo: "HUMANA", email: "x", edad: "0", dni: "abc" });
+  const mal = construirDonante({ tipo: "HUMANA", email: "x", edad: "0", numeroDocumento: "abc" });
   assert.equal(mal.donante, null);
-  for (const campo of ["nombre", "apellido", "dni", "edad", "direccion", "email"]) assert.ok(mal.errores[campo], campo);
+  for (const campo of ["nombre", "apellido", "numeroDocumento", "edad", "direccion", "email"]) assert.ok(mal.errores[campo], campo);
+});
+
+test("construirDonante acepta pasaporte para donantes extranjeros", () => {
+  const base = { tipo: "HUMANA", nombre: "John", apellido: "Smith", edad: "40", direccion: "Calle 2", email: "j@s.com" };
+  const ok = construirDonante({ ...base, tipoDocumento: "PASAPORTE", numeroDocumento: "aab 123456" });
+  assert.deepEqual(ok.errores, {});
+  assert.equal(ok.donante.tipoDocumento, "PASAPORTE");
+  assert.equal(ok.donante.numeroDocumento, "AAB123456");
+  // Con DNI las letras no valen; con pasaporte los símbolos tampoco.
+  assert.ok(construirDonante({ ...base, tipoDocumento: "DNI", numeroDocumento: "AAB123456" }).errores.numeroDocumento);
+  assert.ok(construirDonante({ ...base, tipoDocumento: "PASAPORTE", numeroDocumento: "AB#12" }).errores.numeroDocumento);
+  // Un tipo inventado se toma como DNI; el campo viejo "dni" se sigue aceptando.
+  const viejo = construirDonante({ ...base, tipoDocumento: "OTRO", dni: "12345678" });
+  assert.equal(viejo.donante.tipoDocumento, "DNI");
+  assert.equal(viejo.donante.numeroDocumento, "12345678");
 });
 
 test("construirDonante jurídica normaliza el CUIT", () => {

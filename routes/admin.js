@@ -147,7 +147,7 @@ function buildDonor(body) {
   else if (!/^[^\s@]+@[^\s@]+$/.test(email)) errors.push("el correo no es válido");
 
   if (type === "HUMANA") {
-    const required = { nombre: "el nombre", apellido: "el apellido", dni: "el DNI", edad: "la edad", direccion: "la dirección" };
+    const required = { nombre: "el nombre", apellido: "el apellido", numeroDocumento: "el número de documento", edad: "la edad", direccion: "la dirección" };
     for (const [name, label] of Object.entries(required)) {
       if (!field(body, name)) errors.push(`completá ${label}`);
     }
@@ -159,7 +159,8 @@ function buildDonor(body) {
         tipoUsuario: "PERSONA",
         nombre: field(body, "nombre"),
         apellido: field(body, "apellido"),
-        dni: field(body, "dni"),
+        tipoDocumento: field(body, "tipoDocumento") === "PASAPORTE" ? "PASAPORTE" : "DNI",
+        numeroDocumento: field(body, "numeroDocumento"),
         edad,
         genero: field(body, "genero") || null,
         direccion: field(body, "direccion"),

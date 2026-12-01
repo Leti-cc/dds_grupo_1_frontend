@@ -8,7 +8,7 @@ import {
   construirDonante,
   leerTipoDonante,
 } from "../src/lib/ingreso-validacion.js";
-import { opcionesGenero, opcionesTipoJuridica, resumenErrores } from "../src/lib/ingreso-vista.js";
+import { opcionesGenero, opcionesTipoDocumento, opcionesTipoJuridica, resumenErrores } from "../src/lib/ingreso-vista.js";
 import {
   datosDelFormulario,
   destinoTrasLogin,
@@ -230,6 +230,7 @@ function renderCompletarPerfil(req, res, { tipo = "HUMANA", valores = {}, errore
     errorGeneral,
     resumen: resumenErrores(errores, esJuridica ? CAMPOS_DONANTE_JURIDICA : CAMPOS_DONANTE_HUMANA),
     generos: opcionesGenero(valores.genero ?? ""),
+    tiposDocumento: opcionesTipoDocumento(valores.tipoDocumento),
     tiposJuridica: opcionesTipoJuridica(valores.tipoPersonaJuridica ?? "EMPRESA"),
   });
 }
