@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { ApiError, parseResponseBody } from "../src/services/api-client.js";
+import { ApiError, esLimiteExcedido, parseResponseBody } from "../src/services/api-client.js";
 import * as logistica from "../src/services/logistica-client.js";
 
 const fetchOriginal = globalThis.fetch;
@@ -122,4 +122,39 @@ test("un timeout durante la lectura del cuerpo también es servicio no disponibl
 test("un error HTTP no se considera servicio no disponible", async () => {
   responder(500, SPRING_500, "application/json");
   await assert.rejects(logistica.listarCamiones(REQ), (error) => !logistica.esServicioNoDisponible(error));
+});
+
+test("un 429 conserva el mensaje del backend y el Retry-After", async () => {
+  globalThis.fetch = async () =>
+    new Response(
+      '{"status":429,"codigo":"DEMASIADAS_SOLICITUDES","mensaje":"Demasiadas solicitudes. Esperá 42 segundos y volvé a intentar."}',
+      { status: 429, headers: { "content-type": "application/json", "retry-after": "42" } },
+    );
+
+  await assert.rejects(logistica.listarCamiones(REQ), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 429);
+    assert.equal(error.retryAfter, 42);
+    assert.equal(error.mensajeUsuario, "Demasiadas solicitudes. Esperá 42 segundos y volvé a intentar.");
+    assert.equal(esLimiteExcedido(error), true);
+    assert.equal(logistica.esServicioNoDisponible(error), false);
+    return true;
+  });
+});
+
+test("un 429 sin cuerpo arma el mensaje con los segundos del Retry-After", async () => {
+  globalThis.fetch = async () => new Response("", { status: 429, headers: { "retry-after": "1" } });
+
+  await assert.rejects(logistica.listarCamiones(REQ), (error) => {
+    assert.equal(error.mensajeUsuario, "Demasiadas solicitudes. Esperá 1 segundo y volvé a intentar.");
+    return true;
+  });
+});
+
+test("reenvía la IP del navegador en X-Forwarded-For para el rate limiting", async () => {
+  responder(200, "[]", "application/json");
+  await logistica.listarCamiones({ ...REQ, ip: "203.0.113.7" });
+  await logistica.listarCamiones(REQ);
+  assert.equal(llamadas[0].init.headers.get("X-Forwarded-For"), "203.0.113.7");
+  assert.equal(llamadas[1].init.headers.has("X-Forwarded-For"), false);
 });

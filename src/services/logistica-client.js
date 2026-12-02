@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from "./api-client.js";
+import { ApiError, apiRequest, esLimiteExcedido } from "./api-client.js";
 
 export const MENSAJE_NO_DISPONIBLE = "El servicio de logística no está disponible en este momento";
 
@@ -14,8 +14,12 @@ async function llamar(req, path, opciones, mensajes) {
   } catch (error) {
     if (error instanceof ApiError) {
       const porStatus = typeof mensajes === "string" ? { default: mensajes } : mensajes;
-      error.mensajeUsuario =
-        error.status === 0 ? MENSAJE_NO_DISPONIBLE : (porStatus[error.status] ?? porStatus.default);
+      if (error.status === 0) {
+        error.mensajeUsuario = MENSAJE_NO_DISPONIBLE;
+      } else if (!esLimiteExcedido(error)) {
+        // El 429 ya trae su mensaje ("Demasiadas solicitudes. Esperá N segundos...") desde api-client.js.
+        error.mensajeUsuario = porStatus[error.status] ?? porStatus.default;
+      }
     }
     throw error;
   }

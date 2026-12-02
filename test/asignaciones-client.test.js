@@ -119,3 +119,14 @@ test("listarDonacionesDeEntidad repite el parámetro estado", async () => {
     "http://localhost:8080/api/entidades-beneficiarias/4/donaciones?estado=EN_TRASLADO&estado=ENTREGADA&page=1&size=20",
   );
 });
+
+test("un 429 muestra el mensaje del rate limiting del backend", async () => {
+  responder(429, errorDTO(429, "DEMASIADAS_SOLICITUDES", "Demasiadas solicitudes. Esperá 30 segundos y volvé a intentar."));
+
+  await assert.rejects(asignaciones.listarPendientes(REQ), (error) => {
+    assert.equal(error.status, 429);
+    assert.equal(error.codigo, "DEMASIADAS_SOLICITUDES");
+    assert.equal(error.mensajeUsuario, "Demasiadas solicitudes. Esperá 30 segundos y volvé a intentar.");
+    return true;
+  });
+});

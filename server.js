@@ -20,6 +20,7 @@ import logisticaRoutes from "./routes/logistica.js";
 import publicRoutes from "./routes/public.js";
 import { AUTH_DEV_BYPASS, PORT } from "./src/config.js";
 import { helpers } from "./src/helpers/handlebars.js";
+import { esLimiteExcedido } from "./src/services/api-client.js";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -93,6 +94,15 @@ app.use((req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((error, req, res, next) => {
+  if (esLimiteExcedido(error)) {
+    // Rate limiting del backend: no es una falla, se le pide al usuario que espere.
+    if (error.retryAfter) res.set("Retry-After", String(error.retryAfter));
+    return res.status(429).render("error", {
+      title: "Demasiadas solicitudes",
+      heading: "Demasiadas solicitudes",
+      message: error.mensajeUsuario,
+    });
+  }
   console.error(`[server] Error en ${req.method} ${req.originalUrl}:`, error);
   res.status(500).render("error", {
     title: "Error",
