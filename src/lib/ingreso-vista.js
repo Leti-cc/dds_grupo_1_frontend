@@ -3,7 +3,7 @@
 
 import { fechaCorta, formatoNumero } from "./logistica-format.js";
 import { conParametros, vistaEstado } from "./asignaciones-vista.js";
-import { ESTADOS_USO, FILA_VACIA, GENEROS, TIPOS_JURIDICA, UNIDADES } from "./ingreso-validacion.js";
+import { ESTADOS_USO, FILA_VACIA, GENEROS, TIPOS_DOCUMENTO, TIPOS_JURIDICA, UNIDADES } from "./ingreso-validacion.js";
 
 export { conParametros };
 
@@ -46,6 +46,7 @@ function opciones(catalogo, seleccionado) {
 
 export const opcionesUnidad = (seleccionada) => opciones(UNIDADES, seleccionada);
 export const opcionesTipoJuridica = (seleccionado) => opciones(TIPOS_JURIDICA, seleccionado);
+export const opcionesTipoDocumento = (seleccionado) => opciones(TIPOS_DOCUMENTO, seleccionado || "DNI");
 export const opcionesEstadoUso = (seleccionado) => [
   { valor: "", texto: "Elegí una opción", seleccionado: !seleccionado },
   ...opciones(ESTADOS_USO, seleccionado),
@@ -105,6 +106,11 @@ function emailDe(donante) {
   return donante.contactos?.find((contacto) => String(contacto.medio).toUpperCase() === "MAIL")?.valor ?? null;
 }
 
+/** "PASAPORTE" → "Pasaporte". Sin tipo (donantes anteriores) es DNI. */
+function etiquetaDocumento(tipo) {
+  return TIPOS_DOCUMENTO.find((opcion) => opcion.valor === tipo)?.texto ?? "DNI";
+}
+
 export function vistaDonante(donante) {
   const juridica = donante.tipo === "JURIDICA";
   const tipoJuridica = TIPOS_JURIDICA.find((tipo) => tipo.valor === donante.tipoPersonaJuridica)?.texto;
@@ -120,8 +126,9 @@ export function vistaDonante(donante) {
     juridica,
     tipoTexto: juridica ? "Persona jurídica" : "Persona humana",
     tipoClase: juridica ? "tag-violet" : "tag-blue",
-    documentoEtiqueta: juridica ? "CUIT" : "DNI",
-    documento: (juridica ? donante.cuit : donante.dni) || SIN_DATO,
+    documentoEtiqueta: juridica ? "CUIT" : etiquetaDocumento(donante.tipoDocumento),
+    // "dni" es como lo devolvía el backend antes de existir el tipo de documento.
+    documento: (juridica ? donante.cuit : donante.numeroDocumento ?? donante.dni) || SIN_DATO,
     email: emailDe(donante) ?? SIN_DATO,
     detalle: detalle || null,
     inicial: nombre.trim().charAt(0).toUpperCase() || "?",

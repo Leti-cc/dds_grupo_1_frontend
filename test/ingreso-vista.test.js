@@ -14,6 +14,11 @@ test("vistaDonante resuelve humana y jurídica", () => {
   assert.equal(h.nombre, "Ana Pérez");
   assert.equal(h.email, "a@b.com");
   assert.equal(h.hrefElegir, "/admin/donaciones/nueva/1");
+  assert.equal(h.documentoEtiqueta, "DNI");
+  assert.equal(h.documento, "1");
+  const extranjera = vistaDonante({ id: 3, tipo: "HUMANA", nombre: "John", tipoDocumento: "PASAPORTE", numeroDocumento: "AAB123456" });
+  assert.equal(extranjera.documentoEtiqueta, "Pasaporte");
+  assert.equal(extranjera.documento, "AAB123456");
   const j = vistaDonante({ id: 2, tipo: "JURIDICA", razonSocial: "X SA", cuit: "30-1", tipoPersonaJuridica: "ONG" });
   assert.equal(j.documentoEtiqueta, "CUIT");
   assert.equal(j.email, "—");

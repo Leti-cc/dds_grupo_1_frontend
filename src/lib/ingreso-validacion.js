@@ -29,6 +29,12 @@ export const GENEROS = Object.freeze([
   { valor: "X", texto: "Otro / prefiere no decirlo" },
 ]);
 
+/** TipoDocumento del backend. El pasaporte permite registrar donantes extranjeros sin DNI. */
+export const TIPOS_DOCUMENTO = Object.freeze([
+  { valor: "DNI", texto: "DNI" },
+  { valor: "PASAPORTE", texto: "Pasaporte" },
+]);
+
 /** estadoUso del backend: false = nuevo, true = usado. */
 export const ESTADOS_USO = Object.freeze([
   { valor: "NUEVO", texto: "Nuevo" },
@@ -83,7 +89,7 @@ export function leerBusqueda(valor) {
 
 /* ---------- Alta de donante ---------- */
 
-export const CAMPOS_DONANTE_HUMANA = Object.freeze(["nombre", "apellido", "dni", "edad", "genero", "direccion", "email"]);
+export const CAMPOS_DONANTE_HUMANA = Object.freeze(["nombre", "apellido", "tipoDocumento", "numeroDocumento", "edad", "genero", "direccion", "email"]);
 export const CAMPOS_DONANTE_JURIDICA = Object.freeze(["razonSocial", "tipoPersonaJuridica", "cuit", "rubro", "email"]);
 
 export function leerTipoDonante(valor) {
@@ -96,9 +102,23 @@ export function normalizarCuit(valor) {
   return /^\d{11}$/.test(digitos) ? `${digitos.slice(0, 2)}-${digitos.slice(2, 10)}-${digitos.slice(10)}` : null;
 }
 
-function normalizarDni(valor) {
-  const digitos = String(valor ?? "").replace(/[\s.]/g, "");
-  return /^\d{6,9}$/.test(digitos) ? digitos : null;
+/** Tipo de documento elegido. Sin elegir (o un valor que no existe) se toma DNI. */
+export function leerTipoDocumento(valor) {
+  const tipo = texto(valor);
+  return TIPOS_DOCUMENTO.some((opcion) => opcion.valor === tipo) ? tipo : "DNI";
+}
+
+/** Mismas reglas que TipoDocumento del backend. */
+const FORMATOS_DOCUMENTO = Object.freeze({
+  DNI: { patron: /^\d{6,9}$/, error: "El DNI debe tener entre 6 y 9 números, sin letras." },
+  PASAPORTE: { patron: /^[A-Z0-9]{5,20}$/, error: "El pasaporte debe tener entre 5 y 20 letras o números, sin símbolos." },
+});
+
+/** "12.345.678" → "12345678"; "aab 123456" (pasaporte) → "AAB123456". null si no respeta el formato del tipo. */
+export function normalizarDocumento(tipo, valor) {
+  const formato = FORMATOS_DOCUMENTO[tipo] ?? FORMATOS_DOCUMENTO.DNI;
+  const limpio = String(valor ?? "").replace(/[\s.-]/g, "").toUpperCase();
+  return formato.patron.test(limpio) ? limpio : null;
 }
 
 /**
@@ -123,7 +143,9 @@ export function construirDonante(body = {}) {
     Object.assign(valores, {
       nombre: texto(body.nombre),
       apellido: texto(body.apellido),
-      dni: texto(body.dni),
+      tipoDocumento: leerTipoDocumento(body.tipoDocumento),
+      // "dni" es el nombre anterior del campo; se sigue aceptando por si llega de un formulario viejo.
+      numeroDocumento: texto(body.numeroDocumento ?? body.dni),
       edad: texto(body.edad),
       genero: texto(body.genero),
       direccion: texto(body.direccion),
@@ -133,9 +155,12 @@ export function construirDonante(body = {}) {
     if (!valores.apellido) errores.apellido = "Completá el apellido.";
     else if (valores.apellido.length > LIMITES.nombrePersona) errores.apellido = `Hasta ${LIMITES.nombrePersona} caracteres.`;
 
-    const dni = normalizarDni(valores.dni);
-    if (!valores.dni) errores.dni = "Completá el DNI.";
-    else if (!dni) errores.dni = "El DNI debe tener entre 6 y 9 números, sin letras.";
+    const numeroDocumento = normalizarDocumento(valores.tipoDocumento, valores.numeroDocumento);
+    if (!valores.numeroDocumento) {
+      errores.numeroDocumento = valores.tipoDocumento === "PASAPORTE" ? "Completá el número de pasaporte." : "Completá el DNI.";
+    } else if (!numeroDocumento) {
+      errores.numeroDocumento = FORMATOS_DOCUMENTO[valores.tipoDocumento].error;
+    }
 
     const edad = Number(valores.edad);
     if (!valores.edad) errores.edad = "Completá la edad.";
@@ -155,7 +180,8 @@ export function construirDonante(body = {}) {
             tipoUsuario: "PERSONA",
             nombre: valores.nombre,
             apellido: valores.apellido,
-            dni,
+            tipoDocumento: valores.tipoDocumento,
+            numeroDocumento,
             edad,
             ...(valores.genero ? { genero: valores.genero } : {}),
             direccion: valores.direccion,

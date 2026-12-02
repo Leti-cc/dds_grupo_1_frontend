@@ -30,7 +30,8 @@
       {{#if esHumana}}
         {{> ingreso-campo id="nombre" name="nombre" label="Nombre" value=valores.nombre error=errores.nombre required=true maxlength=60 autocomplete="off"}}
         {{> ingreso-campo id="apellido" name="apellido" label="Apellido" value=valores.apellido error=errores.apellido required=true maxlength=60 autocomplete="off"}}
-        {{> ingreso-campo id="dni" name="dni" label="DNI" value=valores.dni error=errores.dni required=true maxlength=12 inputmode="numeric" placeholder="Solo números" autocomplete="off"}}
+        {{> ingreso-select id="tipoDocumento" name="tipoDocumento" label="Tipo de documento" options=tiposDocumento error=errores.tipoDocumento required=true hint="Para donantes extranjeros sin DNI argentino, elegí Pasaporte."}}
+        {{> ingreso-campo id="numeroDocumento" name="numeroDocumento" label="Número de documento" value=valores.numeroDocumento error=errores.numeroDocumento required=true maxlength=20 placeholder="DNI: solo números · Pasaporte: letras y números" autocomplete="off"}}
         {{> ingreso-campo id="edad" name="edad" label="Edad" value=valores.edad error=errores.edad required=true type="number" min="1" max="120" inputmode="numeric"}}
         {{> ingreso-select id="genero" name="genero" label="Género" options=generos error=errores.genero}}
         {{> ingreso-campo id="direccion" name="direccion" label="Dirección" value=valores.direccion error=errores.direccion required=true maxlength=150 placeholder="Calle, número y localidad" autocomplete="off" class="form-full"}}

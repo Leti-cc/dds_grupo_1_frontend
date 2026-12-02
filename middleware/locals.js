@@ -16,6 +16,7 @@ const NAVIGATION = [
   { path: "/administracion", label: "Administración", role: "ADMIN" },
   { path: "/admin/donaciones/pendientes", activePrefix: "/admin/donaciones", label: "Donaciones", role: "ADMIN" },
   { path: "/admin/logistica/camiones", activePrefix: "/admin/logistica", label: "Logística", role: "ADMIN" },
+  { path: "/admin/categorias", label: "Categorías", role: "ADMIN" },
   // Ancla dentro de /administracion: no se marca activo para no duplicar "Administración".
   { path: "/administracion?periodo=ultimo#ranking-titulo", activePrefix: null, label: "Rankings", role: "ADMIN" },
 ];

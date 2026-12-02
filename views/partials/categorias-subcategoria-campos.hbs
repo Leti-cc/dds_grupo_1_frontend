@@ -1,0 +1,16 @@
+{{#if errores.general}}<p class="notice notice-error" role="alert">{{errores.general}}</p>{{/if}}
+<div class="field">
+  <div class="field-head"><label for="{{prefijo}}-nombre">Nombre</label></div>
+  <input id="{{prefijo}}-nombre" name="nombre" value="{{valores.nombre}}" required maxlength="100" autocomplete="off" placeholder="Ej.: Leche en polvo"{{#if errores.nombre}} aria-invalid="true" aria-describedby="{{prefijo}}-nombre-error"{{/if}}>
+  {{#if errores.nombre}}<p class="field-error" id="{{prefijo}}-nombre-error">{{errores.nombre}}</p>{{/if}}
+</div>
+<div class="field">
+  <div class="field-head"><label for="{{prefijo}}-categoria">Categoría</label></div>
+  <select id="{{prefijo}}-categoria" name="categoriaId" required{{#if errores.categoriaId}} aria-invalid="true" aria-describedby="{{prefijo}}-categoria-error"{{/if}}>
+    <option value="">Elegí una categoría</option>
+    {{#each @root.categorias}}<option value="{{id}}" {{selectedIf id ../valores.categoriaId}}>{{nombre}}</option>{{/each}}
+  </select>
+  {{#if errores.categoriaId}}<p class="field-error" id="{{prefijo}}-categoria-error">{{errores.categoriaId}}</p>{{/if}}
+</div>
+<label class="checkbox-field"><input type="checkbox" name="perecedero" value="true"{{#if valores.perecedero}} checked{{/if}}> Es perecedero (los bienes piden fecha de vencimiento)</label>
+<label class="checkbox-field"><input type="checkbox" name="requiereEstadoUso" value="true"{{#if valores.requiereEstadoUso}} checked{{/if}}> Requiere indicar el estado de uso (nuevo / usado)</label>

@@ -1,0 +1,182 @@
+{{!-- Reusa la clase "logistica" para tener la misma tipografía de tablas y encabezados que el ABM de camiones. --}}
+<div class="logistica categorias-abm">
+  <section class="page-heading dashboard-heading">
+    <div><p class="eyebrow">Administración · Catálogo</p><h1>Categorías y subcategorías</h1><p class="lead">Mantené el catálogo con el que se clasifican los bienes donados y las necesidades.</p></div>
+    {{#if cargado}}
+    <div class="heading-actions">
+      <button class="button button-primary" type="button" data-dialog-open="alta-categoria">Nueva categoría</button>
+      <button class="button button-outline" type="button" data-dialog-open="alta-subcategoria"{{#unless categorias.length}} disabled title="Primero creá una categoría"{{/unless}}>Nueva subcategoría</button>
+    </div>
+    {{/if}}
+  </section>
+
+  {{#if servicioNoDisponible}}
+  <div class="notice notice-error banner-accion" role="alert">
+    <span>El servicio de donaciones no está disponible en este momento</span>
+    <a class="button button-outline button-small" href="/admin/categorias">Reintentar</a>
+  </div>
+  {{/if}}
+  {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
+
+  {{#if cargado}}
+  {{!-- ===== Categorías ===== --}}
+  <section class="surface-card section-block" aria-labelledby="categorias-titulo">
+    <div class="section-heading"><div><h2 id="categorias-titulo">Categorías</h2><p class="contador">{{categorias.length}} en total</p></div></div>
+    {{#if categorias.length}}
+    <div class="table-wrap table-wrap-visible">
+      <table class="table-cards" aria-labelledby="categorias-titulo">
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Subcategorías</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+          {{#each categorias}}
+          <tr>
+            <td data-label="Nombre"><strong>{{nombre}}</strong></td>
+            <td data-label="Subcategorías"><a href="/admin/categorias?categoriaId={{id}}#subcategorias-titulo">{{cantidadSubcategorias}}</a></td>
+            <td data-label="Acciones">
+              <div class="table-actions">
+                <button class="button button-outline button-small" type="button" data-dialog-open="{{dialogoEditar}}" aria-label="Editar la categoría {{nombre}}">Editar</button>
+                {{#if sePuedeEliminar}}
+                <button class="button button-outline button-small" type="button" data-dialog-open="baja-categoria-{{id}}" aria-label="Eliminar la categoría {{nombre}}">Eliminar</button>
+                {{else}}
+                <span class="tooltip-wrap">
+                  <button class="button button-outline button-small" type="button" aria-disabled="true" aria-label="Eliminar la categoría {{nombre}}" aria-describedby="baja-cat-tip-{{id}}">Eliminar</button>
+                  <span class="tooltip tooltip-end" id="baja-cat-tip-{{id}}" role="tooltip">Tiene subcategorías: eliminalas o movelas antes</span>
+                </span>
+                {{/if}}
+              </div>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <div class="empty-state"><strong>Todavía no hay categorías. Creá la primera con el botón 'Nueva categoría'.</strong></div>
+    {{/if}}
+  </section>
+
+  {{!-- ===== Subcategorías ===== --}}
+  <section class="surface-card section-block" aria-labelledby="subcategorias-titulo">
+    <div class="section-heading"><div><h2 id="subcategorias-titulo">Subcategorías</h2><p class="contador">{{subcategorias.length}} de {{totalSubcategorias}}</p></div></div>
+    <form class="inline-form" method="get" action="/admin/categorias">
+      <label class="field grow"><span>Filtrar por categoría</span>
+        <select name="categoriaId">
+          <option value="">Todas las categorías</option>
+          {{#each categorias}}<option value="{{id}}" {{selectedIf id @root.categoriaFiltro}}>{{nombre}}</option>{{/each}}
+        </select>
+      </label>
+      <button class="button button-outline" type="submit">Filtrar</button>
+    </form>
+    {{#if subcategorias.length}}
+    <div class="table-wrap table-wrap-visible">
+      <table class="table-cards" aria-labelledby="subcategorias-titulo">
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Categoría</th><th scope="col">Perecedero</th><th scope="col">Estado de uso</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+          {{#each subcategorias}}
+          <tr>
+            <td data-label="Nombre"><strong>{{nombre}}</strong></td>
+            <td data-label="Categoría">{{categoriaNombre}}</td>
+            <td data-label="Perecedero">{{#if perecedero}}<span class="tag tag-blue">Sí</span>{{else}}<span class="tag tag-neutral">No</span>{{/if}}</td>
+            <td data-label="Estado de uso">{{#if requiereEstadoUso}}<span class="tag tag-violet">Lo pide</span>{{else}}<span class="tag tag-neutral">No</span>{{/if}}</td>
+            <td data-label="Acciones">
+              <div class="table-actions">
+                <button class="button button-outline button-small" type="button" data-dialog-open="{{dialogoEditar}}" aria-label="Editar la subcategoría {{nombre}}">Editar</button>
+                <button class="button button-outline button-small" type="button" data-dialog-open="baja-subcategoria-{{id}}" aria-label="Eliminar la subcategoría {{nombre}}">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{else if categoriaFiltro}}
+    <div class="empty-state compact">Esta categoría todavía no tiene subcategorías.</div>
+    {{else}}
+    <div class="empty-state compact">Todavía no hay subcategorías.</div>
+    {{/if}}
+  </section>
+
+  {{!-- ===== Diálogos ===== --}}
+  <dialog class="dialog" id="alta-categoria" aria-labelledby="alta-categoria-titulo"{{#if altaCategoria.dialogo}} data-dialog-abierto{{/if}}>
+    <h2 id="alta-categoria-titulo">Nueva categoría</h2>
+    <form class="form-stack" method="post" action="/admin/categorias/categorias">
+      <input type="hidden" name="filtro" value="{{categoriaFiltro}}">
+      {{#if altaCategoria.errores.general}}<p class="notice notice-error" role="alert">{{altaCategoria.errores.general}}</p>{{/if}}
+      <div class="field">
+        <div class="field-head"><label for="alta-categoria-nombre">Nombre</label></div>
+        <input id="alta-categoria-nombre" name="nombre" value="{{altaCategoria.valores.nombre}}" required maxlength="100" autocomplete="off" placeholder="Ej.: Alimentos"{{#if altaCategoria.errores.nombre}} aria-invalid="true" aria-describedby="alta-categoria-nombre-error"{{/if}}>
+        {{#if altaCategoria.errores.nombre}}<p class="field-error" id="alta-categoria-nombre-error">{{altaCategoria.errores.nombre}}</p>{{/if}}
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+        <button class="button button-primary" type="submit" data-busy-text="Guardando…">Crear categoría</button>
+      </div>
+    </form>
+  </dialog>
+
+  {{#each categorias}}
+  <dialog class="dialog" id="{{dialogoEditar}}" aria-labelledby="{{dialogoEditar}}-titulo"{{#if abierto}} data-dialog-abierto{{/if}}>
+    <h2 id="{{dialogoEditar}}-titulo">Editar categoría</h2>
+    <form class="form-stack" method="post" action="/admin/categorias/categorias/{{id}}/editar">
+      <input type="hidden" name="filtro" value="{{@root.categoriaFiltro}}">
+      {{#if errores.general}}<p class="notice notice-error" role="alert">{{errores.general}}</p>{{/if}}
+      <div class="field">
+        <div class="field-head"><label for="{{dialogoEditar}}-nombre">Nombre</label></div>
+        <input id="{{dialogoEditar}}-nombre" name="nombre" value="{{valores.nombre}}" required maxlength="100" autocomplete="off"{{#if errores.nombre}} aria-invalid="true" aria-describedby="{{dialogoEditar}}-nombre-error"{{/if}}>
+        {{#if errores.nombre}}<p class="field-error" id="{{dialogoEditar}}-nombre-error">{{errores.nombre}}</p>{{/if}}
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+        <button class="button button-primary" type="submit" data-busy-text="Guardando…">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+  {{#if sePuedeEliminar}}
+  <dialog class="dialog" id="baja-categoria-{{id}}" aria-labelledby="baja-categoria-{{id}}-titulo">
+    <h2 id="baja-categoria-{{id}}-titulo">Eliminar categoría</h2>
+    <p>¿Eliminar la categoría «{{nombre}}»? Esta acción no se puede deshacer.</p>
+    <form class="dialog-actions" method="post" action="/admin/categorias/categorias/{{id}}/eliminar">
+      <input type="hidden" name="filtro" value="{{@root.categoriaFiltro}}">
+      <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+      <button class="button button-danger" type="submit" data-busy-text="Eliminando…">Eliminar</button>
+    </form>
+  </dialog>
+  {{/if}}
+  {{/each}}
+
+  <dialog class="dialog" id="alta-subcategoria" aria-labelledby="alta-subcategoria-titulo"{{#if altaSubcategoria.dialogo}} data-dialog-abierto{{/if}}>
+    <h2 id="alta-subcategoria-titulo">Nueva subcategoría</h2>
+    <form class="form-stack" method="post" action="/admin/categorias/subcategorias">
+      <input type="hidden" name="filtro" value="{{categoriaFiltro}}">
+      {{> categorias-subcategoria-campos prefijo="alta-subcategoria" valores=altaSubcategoria.valores errores=altaSubcategoria.errores}}
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+        <button class="button button-primary" type="submit" data-busy-text="Guardando…">Crear subcategoría</button>
+      </div>
+    </form>
+  </dialog>
+
+  {{#each subcategorias}}
+  <dialog class="dialog" id="{{dialogoEditar}}" aria-labelledby="{{dialogoEditar}}-titulo"{{#if abierto}} data-dialog-abierto{{/if}}>
+    <h2 id="{{dialogoEditar}}-titulo">Editar subcategoría</h2>
+    <form class="form-stack" method="post" action="/admin/categorias/subcategorias/{{id}}/editar">
+      <input type="hidden" name="filtro" value="{{@root.categoriaFiltro}}">
+      {{> categorias-subcategoria-campos prefijo=dialogoEditar valores=valores errores=errores}}
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+        <button class="button button-primary" type="submit" data-busy-text="Guardando…">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog" id="baja-subcategoria-{{id}}" aria-labelledby="baja-subcategoria-{{id}}-titulo">
+    <h2 id="baja-subcategoria-{{id}}-titulo">Eliminar subcategoría</h2>
+    <p>¿Eliminar la subcategoría «{{nombre}}» de {{categoriaNombre}}? Si hay bienes o necesidades que la usan, no se va a poder eliminar.</p>
+    <form class="dialog-actions" method="post" action="/admin/categorias/subcategorias/{{id}}/eliminar">
+      <input type="hidden" name="filtro" value="{{@root.categoriaFiltro}}">
+      <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+      <button class="button button-danger" type="submit" data-busy-text="Eliminando…">Eliminar</button>
+    </form>
+  </dialog>
+  {{/each}}
+  {{/if}}
+</div>
+<script type="module" src="/js/logistica/modales.js"></script>

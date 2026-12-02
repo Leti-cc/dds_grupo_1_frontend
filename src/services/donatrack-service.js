@@ -14,6 +14,12 @@ export const donatrackService = {
     apiRequest(req, "donaciones", `/api/entidades-beneficiarias/por-identidad/${encodeURIComponent(keycloakUserId)}`),
   getDonorByIdentity: (req, keycloakUserId) =>
     apiRequest(req, "donaciones", `/api/donantes/por-identidad/${encodeURIComponent(keycloakUserId)}`),
+  /** Alta del propio donante tras el primer ingreso con Google. El backend toma sub y email del token. */
+  registerOwnDonor: (req, donor) =>
+    apiRequest(req, "donaciones", "/api/donantes/por-identidad", {
+      method: "POST",
+      body: donor,
+    }),
   getNeeds: (req, params = {}) =>
     apiRequest(req, "donaciones", `/api/necesidades${toQueryString(params)}`),
   getSubcategories: (req) => apiRequest(req, "donaciones", "/api/subcategorias"),
