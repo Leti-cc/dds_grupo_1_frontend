@@ -37,7 +37,7 @@
 
 <section class="dashboard-grid">
   <div class="surface-card">
-    <div class="section-heading"><div><p class="eyebrow">Incentivos</p><h2>Misiones</h2><p>Completalas para ganar insignias y subir de categoría.</p></div></div>
+    <div class="section-heading"><div><p class="eyebrow">Incentivos</p><h2>Misiones</h2><p>{{#if misionesPorEmpezar}}Estas son las misiones de tu categoría. Tu primera donación ya empieza a sumar.{{else}}Completalas para ganar insignias y subir de categoría.{{/if}}</p></div></div>
     {{#if errors.missions}}<p class="notice notice-error" role="alert">{{errors.missions}}</p>{{/if}}
     {{#if missions.length}}
       <ul class="data-list mission-list">
@@ -75,5 +75,5 @@
       </article>
     {{/each}}</div>
   {{else if errors.badges}}<div class="empty-state compact">No se pudieron cargar las insignias.</div>
-  {{else}}<div class="empty-state compact">Las insignias que ganes aparecen acá.</div>{{/if}}
+  {{else}}<div class="empty-state compact">Las insignias que ganes al completar misiones aparecen acá.</div>{{/if}}
 </section>
