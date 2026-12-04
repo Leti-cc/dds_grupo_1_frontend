@@ -4,7 +4,6 @@
 const TOAST_DURATION_MS = 5000;
 const BUSY_TEXT_BY_FORM = {
   "login-form": "Conectando...",
-  "import-donors-form": "Importando...",
 };
 
 /* ---------- Toast (mensaje flash que viene renderizado del servidor) ---------- */
@@ -127,29 +126,10 @@ function handleAction(actionButton) {
     case "toggle-need-form":
       toggleHidden("#need-form");
       break;
-    case "toggle-donation-form":
-      toggleHidden("#donation-form");
-      break;
   }
 }
 
 function updateConditionalFields() {
-  const typeSelector = document.querySelector('#donor-form select[name="tipo"]');
-  if (typeSelector) {
-    const isLegal = typeSelector.value === "JURIDICA";
-    document.querySelectorAll(".human-field").forEach((field) => {
-      field.hidden = isLegal;
-      const input = field.querySelector("input");
-      if (input) {
-        input.required = !isLegal;
-      }
-    });
-    document.querySelectorAll(".legal-field").forEach((field) => {
-      field.hidden = !isLegal;
-      field.querySelector("input").required = isLegal;
-    });
-  }
-
   const needType = document.querySelector('#need-form select[name="tipo"]');
   if (needType) {
     const isRecurring = needType.value === "RECURRENTE";
@@ -187,10 +167,7 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("change", (event) => {
-  if (
-    event.target.matches('#donor-form select[name="tipo"]') ||
-    event.target.matches('#need-form select[name="tipo"]')
-  ) {
+  if (event.target.matches('#need-form select[name="tipo"]')) {
     updateConditionalFields();
   }
 });

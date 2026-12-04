@@ -29,33 +29,16 @@ export const donatrackService = {
       method: "POST",
       body: need,
     }),
-  createDonation: (req, donation) =>
-    apiRequest(req, "donaciones", "/api/donaciones", {
-      method: "POST",
-      body: donation,
-    }),
   getDonors: (req) => apiRequest(req, "donaciones", "/api/donantes"),
-  createDonor: (req, donor) =>
-    apiRequest(req, "donaciones", "/api/donantes", {
-      method: "POST",
-      body: donor,
-    }),
-  importDonors: (req, file) => {
-    const form = new FormData();
-    form.append("file", file, file.name);
-    return apiRequest(req, "donaciones", "/api/donantes/importaciones", {
-      method: "POST",
-      form,
-    });
-  },
   getDeliveries: (req, params = {}) =>
     logistica.listarEntregas(req, params.estado),
   getDelivery: (req, id) =>
     logistica.obtenerEntrega(req, id),
   getTrucks: (req) =>
     logistica.listarCamiones(req),
-  getNotifications: (req) =>
-    apiRequest(req, "notificaciones", "/api/notificaciones"),
+  /** Historial paginado: devuelve { contenido, pagina, tamanio, totalElementos, totalPaginas }. page empieza en 0. */
+  getNotifications: (req, { page = 0, size = 10 } = {}) =>
+    apiRequest(req, "notificaciones", `/api/notificaciones${toQueryString({ page, size })}`),
   getDonorProfile: (req, username) =>
     apiRequest(
       req,

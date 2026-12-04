@@ -29,7 +29,7 @@ Incluye las seis vistas diagramadas en la entrega 1:
 - Ingreso OIDC con Keycloak y autorización por rol (`/login`).
 - Panel de donante con perfil, misiones, insignias y ranking (`/donante`).
 - Panel de entidad con necesidades y entregas en curso (`/entidad`).
-- Panel administrativo con donaciones, alta/importación de donantes y flota (`/administracion`).
+- Panel administrativo con métricas, flota, ranking e historial de notificaciones paginado (`/administracion`).
 
 No se incorporaron funcionalidades de la entrega 7.
 
