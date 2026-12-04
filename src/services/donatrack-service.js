@@ -1,4 +1,5 @@
 import { apiRequest } from "./api-client.js";
+import * as logistica from "./logistica-client.js";
 
 export const donatrackService = {
   getDonations: (req, params = {}) =>
@@ -48,10 +49,11 @@ export const donatrackService = {
     });
   },
   getDeliveries: (req, params = {}) =>
-    apiRequest(req, "logistica", `/api/logistica/entregas${toQueryString(params)}`),
+    logistica.listarEntregas(req, params.estado),
   getDelivery: (req, id) =>
-    apiRequest(req, "logistica", `/api/logistica/entregas/${encodeURIComponent(id)}`),
-  getTrucks: (req) => apiRequest(req, "logistica", "/api/logistica/camiones"),
+    logistica.obtenerEntrega(req, id),
+  getTrucks: (req) =>
+    logistica.listarCamiones(req),
   getNotifications: (req) =>
     apiRequest(req, "notificaciones", "/api/notificaciones"),
   getDonorProfile: (req, username) =>

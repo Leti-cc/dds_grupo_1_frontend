@@ -25,6 +25,56 @@ async function llamar(req, path, opciones, mensajes) {
   }
 }
 
+async function consultarGraphQL(req, nombreOperacion, query, variables, mensajeFallback) {
+  try {
+    const respuesta = await apiRequest(req, "logistica", "/graphql", {
+      method: "POST",
+      body: { query, variables },
+    });
+    const primerError = respuesta?.errors?.[0];
+    if (primerError) {
+      throw new ApiError(primerError.message || mensajeFallback, {
+        status: 422,
+        data: respuesta.errors,
+        mensajeUsuario: primerError.message || mensajeFallback,
+      });
+    }
+    if (!respuesta?.data || respuesta.data[nombreOperacion] === undefined) {
+      throw new ApiError(mensajeFallback, {
+        status: 200,
+        data: respuesta,
+        mensajeUsuario: mensajeFallback,
+      });
+    }
+    return respuesta.data[nombreOperacion];
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 0) {
+        error.mensajeUsuario = MENSAJE_NO_DISPONIBLE;
+      } else if (!esLimiteExcedido(error)) {
+        if (error.status !== 422) {
+          error.mensajeUsuario = mensajeFallback;
+        }
+      }
+    }
+    throw error;
+  }
+}
+
+async function consultarConFallback(req, nombreOperacion, query, variables, mensajeFallback, consultaRest) {
+  try {
+    return await consultarGraphQL(req, nombreOperacion, query, variables, mensajeFallback);
+  } catch (error) {
+    const puedeUsarRest =
+      error instanceof ApiError
+      && (error.status === 0 || error.status === 200 || error.status === 401 || error.status === 403 || error.status === 404);
+    if (!puedeUsarRest) {
+      throw error;
+    }
+    return consultaRest();
+  }
+}
+
 /** Conexión rechazada o timeout: el backend ni siquiera respondió. */
 export function esServicioNoDisponible(error) {
   return error instanceof ApiError && error.status === 0;
@@ -33,7 +83,25 @@ export function esServicioNoDisponible(error) {
 const segmento = (valor) => encodeURIComponent(valor);
 
 export function listarCamiones(req) {
-  return llamar(req, "/camiones", {}, "No se pudo cargar la lista de camiones.");
+  return consultarConFallback(
+    req,
+    "camiones",
+    `query Camiones {
+      camiones {
+        patente
+        capacidadVolumen
+        altura
+        capacidadCarga
+        activo
+        latitud
+        longitud
+        rutaActiva { id patenteCamion }
+      }
+    }`,
+    {},
+    "No se pudo cargar la lista de camiones.",
+    () => llamar(req, "/camiones", {}, "No se pudo cargar la lista de camiones."),
+  );
 }
 
 export function crearCamion(req, camion) {
@@ -84,8 +152,51 @@ export function listarRutasActivas(req) {
 }
 
 export function listarEntregas(req, estado) {
-  const query = estado ? `?estado=${encodeURIComponent(estado)}` : "";
-  return llamar(req, `/entregas${query}`, {}, "No se pudieron cargar las entregas.");
+  const filtro = estado ? { estado } : null;
+  return consultarConFallback(
+    req,
+    "entregas",
+    `query Entregas($filtro: FiltroEntregaInput) {
+      entregas(filtro: $filtro) {
+        id
+        donacionId
+        direccionDestino
+        estado
+        ordenVisita
+        fotoComprobanteUrl
+        motivoNoRecibida
+        patenteCamion
+      }
+    }`,
+    { filtro },
+    "No se pudieron cargar las entregas.",
+    () => {
+      const query = estado ? `?estado=${encodeURIComponent(estado)}` : "";
+      return llamar(req, `/entregas${query}`, {}, "No se pudieron cargar las entregas.");
+    },
+  );
+}
+
+export function obtenerEntrega(req, id) {
+  return consultarConFallback(
+    req,
+    "entrega",
+    `query Entrega($id: ID!) {
+      entrega(id: $id) {
+        id
+        donacionId
+        direccionDestino
+        estado
+        ordenVisita
+        fotoComprobanteUrl
+        motivoNoRecibida
+        patenteCamion
+      }
+    }`,
+    { id: String(id) },
+    "No se pudo cargar la entrega.",
+    () => llamar(req, `/entregas/${segmento(id)}`, {}, "No se pudo cargar la entrega."),
+  );
 }
 
 export function solicitarPlanificacion(req) {

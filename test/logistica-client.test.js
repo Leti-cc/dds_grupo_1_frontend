@@ -36,9 +36,11 @@ test("parseResponseBody interpreta JSON y texto según el content-type", () => {
 });
 
 test("una respuesta JSON llega parseada y va a la URL del contrato", async () => {
-  responder(200, '[{"patente":"AB123CD"}]', "application/json");
+  responder(200, '{"data":{"camiones":[{"patente":"AB123CD"}]}}', "application/json");
   assert.deepEqual(await logistica.listarCamiones(REQ), [{ patente: "AB123CD" }]);
-  assert.equal(llamadas[0].url, "http://localhost:8083/api/logistica/camiones");
+  assert.equal(llamadas[0].url, "http://localhost:8083/graphql");
+  assert.equal(llamadas[0].init.method, "POST");
+  assert.match(llamadas[0].init.body, /query Camiones/);
 });
 
 test("una respuesta text/plain llega como texto", async () => {
@@ -48,7 +50,7 @@ test("una respuesta text/plain llega como texto", async () => {
 });
 
 test("manda el token de la sesión solo si existe", async () => {
-  responder(200, "[]", "application/json");
+  responder(200, '{"data":{"camiones":[]}}', "application/json");
   await logistica.listarCamiones(REQ);
   await logistica.listarCamiones({ session: {} });
   assert.equal(llamadas[0].init.headers.get("Authorization"), "Bearer tok-123");
@@ -64,11 +66,22 @@ test("iniciarRuta hace PATCH con estado EN_CURSO y escapa la patente", async () 
 });
 
 test("listarEntregas agrega el estado solo cuando se pide", async () => {
-  responder(200, "[]", "application/json");
+  responder(200, '{"data":{"entregas":[]}}', "application/json");
   await logistica.listarEntregas(REQ, "PENDIENTE");
   await logistica.listarEntregas(REQ);
-  assert.match(llamadas[0].url, /\/entregas\?estado=PENDIENTE$/);
-  assert.match(llamadas[1].url, /\/entregas$/);
+  assert.equal(llamadas[0].url, "http://localhost:8083/graphql");
+  assert.match(llamadas[0].init.body, /PENDIENTE/);
+  assert.equal(llamadas[1].url, "http://localhost:8083/graphql");
+});
+
+test("GraphQL devuelve errores como ApiError sin caer silenciosamente", async () => {
+  responder(200, '{"errors":[{"message":"Acceso denegado"}],"data":null}', "application/json");
+  await assert.rejects(logistica.listarCamiones(REQ), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 422);
+    assert.equal(error.mensajeUsuario, "Acceso denegado");
+    return true;
+  });
 });
 
 test("un 500 da un ApiError con mensaje de la acción, sin el JSON de Spring", async () => {
@@ -152,7 +165,7 @@ test("un 429 sin cuerpo arma el mensaje con los segundos del Retry-After", async
 });
 
 test("reenvía la IP del navegador en X-Forwarded-For para el rate limiting", async () => {
-  responder(200, "[]", "application/json");
+  responder(200, '{"data":{"camiones":[]}}', "application/json");
   await logistica.listarCamiones({ ...REQ, ip: "203.0.113.7" });
   await logistica.listarCamiones(REQ);
   assert.equal(llamadas[0].init.headers.get("X-Forwarded-For"), "203.0.113.7");
