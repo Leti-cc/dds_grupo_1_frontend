@@ -1,6 +1,6 @@
 <div class="asignaciones">
   <section class="page-heading">
-    <div><p class="eyebrow">Administración · Donaciones</p><h1>Todas las donaciones</h1><p class="lead">Consultá las donaciones en cualquier estado. Para asignar, usá la pestaña de pendientes.</p></div>
+    <div><h1>Todas las donaciones</h1><p class="lead">Consultá las donaciones en cualquier estado. Para asignar, usá la pestaña de pendientes.</p></div>
   </section>
 
   {{> donaciones-tabs}}
@@ -20,6 +20,9 @@
           <select name="subcategoriaId">{{#each subcategorias}}<option value="{{valor}}"{{#if seleccionado}} selected{{/if}}>{{texto}}</option>{{/each}}</select>
         </label>
         {{/if}}
+        <label class="field"><span>Orden</span>
+          <select name="orden">{{#each ordenes}}<option value="{{valor}}"{{#if seleccionado}} selected{{/if}}>{{texto}}</option>{{/each}}</select>
+        </label>
         <button class="button button-outline" type="submit">Filtrar</button>
       </form>
     </div>

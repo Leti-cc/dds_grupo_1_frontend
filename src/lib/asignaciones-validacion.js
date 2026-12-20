@@ -46,6 +46,14 @@ export function leerEstado(valor, permitidos = ESTADOS_DONACION) {
   return permitidos.includes(texto) ? texto : "";
 }
 
+/** Orden de una lista de donaciones por fecha de ingreso: "recientes" (por defecto) o "antiguas". */
+export const ORDENES = Object.freeze({ recientes: "Más recientes primero", antiguas: "Más antiguas primero" });
+
+export function leerOrden(valor) {
+  const texto = String(primero(valor) ?? "").trim();
+  return texto === "antiguas" ? "antiguas" : "recientes";
+}
+
 /** Uno o varios estados de la lista permitida (el parámetro se puede repetir), sin repetidos. */
 export function leerEstados(valor, permitidos = ESTADOS_DONACION) {
   const valores = Array.isArray(valor) ? valor : [valor];

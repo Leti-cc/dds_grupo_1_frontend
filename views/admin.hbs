@@ -1,26 +1,26 @@
 <section class="page-heading dashboard-heading">
-  <div><p class="eyebrow">Operación solidaria</p><h1>Panel</h1><p class="lead">Consultá recursos de donaciones, transporte y donantes de la red.</p></div>
-  <span class="tag tag-green">Panel de gestión</span>
+  <div><h1>Panel</h1><p class="lead">Consultá recursos de donaciones, transporte y donantes de la red.</p></div>
 </section>
 {{#if authMessage}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 <section class="metric-grid">
-  <article class="metric-card"><span>Donaciones registradas</span><strong>{{metrics.donations}}</strong><small>Servicio de donaciones</small></article>
+  <article class="metric-card"><span>Donaciones registradas</span><strong>{{metrics.donations}}</strong></article>
   <article class="metric-card metric-blue"><span>Donantes</span><strong>{{metrics.donors}}</strong><small>Personas y organizaciones</small></article>
-  <article class="metric-card metric-violet"><span>Camiones activos</span><strong>{{metrics.trucks}}</strong><small>Servicio de logística</small></article>
-  <article class="metric-card metric-green"><span>Entregas pendientes</span><strong>{{metrics.pending}}</strong><small>Servicio de logística</small></article>
+  <article class="metric-card metric-violet"><span>Camiones activos</span><strong>{{metrics.trucks}}</strong></article>
+  <article class="metric-card metric-green"><span>Entregas pendientes</span><strong>{{metrics.pending}}</strong></article>
 </section>
 {{#if errors.donations}}<p class="notice notice-error">{{errors.donations}}</p>{{/if}}
 {{#if errors.donors}}<p class="notice notice-error">{{errors.donors}}</p>{{/if}}
 {{#if errors.trucks}}<p class="notice notice-error">{{errors.trucks}}</p>{{/if}}
 {{#if errors.deliveries}}<p class="notice notice-error">{{errors.deliveries}}</p>{{/if}}
-<section class="surface-card section-block" aria-labelledby="flota-titulo">
-  <div class="section-heading"><div><p class="eyebrow">Logística</p><h2 id="flota-titulo">Flota registrada</h2></div></div>
+<section class="surface-card section-block" id="flota-registrada" aria-labelledby="flota-titulo">
+  <div class="section-heading"><div><h2 id="flota-titulo">Flota registrada</h2></div></div>
   {{#if trucks.length}}<ul class="data-list">{{#each trucks}}<li><div><strong>{{patente}}</strong><small>Capacidad: {{capacidadCarga}} kg · {{#if activo}}Activo{{else}}Inactivo{{/if}}</small></div><span class="tag {{#if activo}}tag-green{{else}}tag-neutral{{/if}}">{{#if activo}}Disponible{{else}}Inactivo{{/if}}</span></li>{{/each}}</ul>
+  {{> paginacion paginacion=paginacionFlota}}
   {{else if errors.trucks}}<div class="empty-state compact">No se pudo consultar la flota.</div>
   {{else}}<div class="empty-state compact">No hay camiones para mostrar.</div>{{/if}}
 </section>
 <section class="surface-card section-block" id="historial-notificaciones" aria-labelledby="historial-titulo">
-  <div class="section-heading"><div><p class="eyebrow">Actividad de la red</p><h2 id="historial-titulo">Historial de notificaciones</h2></div></div>
+  <div class="section-heading"><div><h2 id="historial-titulo">Historial de notificaciones</h2></div></div>
   {{#if errors.notifications}}<p class="notice notice-error">{{errors.notifications}}</p>{{/if}}
   {{#if notifications.length}}<ul class="data-list">{{#each notifications}}<li><div><strong>{{nombreDestinatario}} · {{destinatario}}</strong><small>{{mensaje}}{{#if motivoFallo}} · Motivo: {{motivoFallo}}{{/if}}</small></div><span class="tag {{#if (eq estado "ENVIADA")}}tag-green{{else if (eq estado "FALLIDA")}}tag-red{{else}}tag-neutral{{/if}}">{{estado}}</span></li>{{/each}}</ul>
   {{> paginacion paginacion=paginacionNotificaciones}}

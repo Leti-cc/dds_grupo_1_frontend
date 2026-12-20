@@ -3,7 +3,9 @@ import {
   ESTADOS_DONACION,
   leerEstado,
   leerId,
+  leerOrden,
   leerPagina,
+  ORDENES,
   urlVolverSegura,
 } from "../src/lib/asignaciones-validacion.js";
 import {
@@ -14,7 +16,9 @@ import {
   resultadoDeError,
   TEXTO_YA_NO_EN_DEPOSITO,
   paginarLista,
+  resolverPaginaPedida,
   textoCantidadDonaciones,
+  urlPaginaCorregida,
   vistaDonacion,
   vistaPaginacion,
   vistaPendiente,
@@ -76,10 +80,20 @@ function noEncontrada(res) {
   });
 }
 
-/** Página pedida fuera de rango (F5): la última página válida, o null si está bien. */
-function paginaCorregida(pagina, paginaDTO) {
-  const ultima = Math.max(paginaDTO?.totalPaginas ?? 0, 1);
-  return paginaDTO && pagina > ultima ? ultima : null;
+/**
+ * Página inexistente: redirige a la última válida (o a la 1). Si la escribió la persona en
+ * "Ir a la página", además avisa con un toast de error. Devuelve true si redirigió.
+ */
+function corregirPagina(req, res, totalPaginas) {
+  const corregida = resolverPaginaPedida(req.query, totalPaginas);
+  if (!corregida) {
+    return false;
+  }
+  if (corregida.error) {
+    req.flash({ type: "error", toast: corregida.error });
+  }
+  res.redirect(urlPaginaCorregida(req.originalUrl, "page", corregida.pagina));
+  return true;
 }
 
 router.get("/", (req, res) => res.redirect(URL_PENDIENTES));
@@ -104,11 +118,8 @@ router.get("/pendientes", async (req, res) => {
     return res.redirect(urlLista);
   }
 
-  const corregida = paginaCorregida(pagina, lista.datos);
-  if (corregida) {
-    return res.redirect(
-      conParametros(req.originalUrl, { page: corregida > 1 ? corregida : null }),
-    );
+  if (lista.datos && corregirPagina(req, res, lista.datos.totalPaginas)) {
+    return;
   }
 
   const paginaDTO = lista.datos;
@@ -134,12 +145,35 @@ router.get("/pendientes", async (req, res) => {
   });
 });
 
+/**
+ * Calcula ahora las sugerencias de asignación (el backend las calcula solo a las 03:00). Sirve
+ * para no esperar a la noche cuando entra una donación nueva o para probar el flujo.
+ */
+router.post("/pendientes/calcular", async (req, res) => {
+  const volver = urlVolverSegura(req.body?.volver, URL_PENDIENTES, URL_PENDIENTES);
+  try {
+    const resultado = await donaciones.calcularRankings(req);
+    const cantidad = Number(resultado?.donacionesProcesadas ?? 0);
+    req.flash({
+      type: "success",
+      toast: cantidad === 1
+        ? "Se calcularon las sugerencias de 1 donación."
+        : `Se calcularon las sugerencias de ${cantidad} donaciones.`,
+    });
+  } catch (error) {
+    req.flash({ type: "error", toast: mensajeDe(error, "No se pudieron calcular las sugerencias.") });
+  }
+  return res.redirect(volver);
+});
+
 /* ---------- Todas las donaciones: consulta de solo lectura (F2) ---------- */
 
 router.get("/todas", async (req, res) => {
   const estado = leerEstado(req.query.estado);
   const subcategoriaId = leerId(req.query.subcategoriaId);
-  const urlFiltros = conParametros(URL_TODAS, { estado, subcategoriaId });
+  const orden = leerOrden(req.query.orden);
+  // "recientes" es el orden por defecto: no se agrega a la URL.
+  const urlFiltros = conParametros(URL_TODAS, { estado, subcategoriaId, orden: orden === "recientes" ? null : orden });
 
   const [lista, subcategorias] = await Promise.all([
     cargarSeccion(() => donaciones.listarDonaciones(req, { estado, subcategoriaId })),
@@ -147,7 +181,11 @@ router.get("/todas", async (req, res) => {
   ]);
 
   // GET /api/donaciones devuelve todo: se pagina acá, igual que "Mis donaciones" del donante.
-  const todas = lista.datos ?? [];
+  // listarDonaciones ya las trae de la más reciente a la más antigua.
+  const todas = orden === "antiguas" ? [...(lista.datos ?? [])].reverse() : (lista.datos ?? []);
+  if (lista.datos && corregirPagina(req, res, Math.ceil(todas.length / donaciones.TAMANIO_PAGINA))) {
+    return;
+  }
   const { pagina, totalPaginas, items } = paginarLista(todas, leerPagina(req.query.page), donaciones.TAMANIO_PAGINA);
   const urlActual = conParametros(urlFiltros, { page: pagina > 1 ? pagina : null });
 
@@ -169,6 +207,7 @@ router.get("/todas", async (req, res) => {
     paginacion: vistaPaginacion({ pagina: pagina - 1, totalPaginas }, urlFiltros),
     filtroActivo: Boolean(estado) || subcategoriaId != null,
     estados: opcionesEstado(ESTADOS_DONACION, estado),
+    ordenes: Object.entries(ORDENES).map(([valor, texto]) => ({ valor, texto, seleccionado: valor === orden })),
     subcategorias: subcategorias.datos,
     urlQuitarFiltro: URL_TODAS,
   });

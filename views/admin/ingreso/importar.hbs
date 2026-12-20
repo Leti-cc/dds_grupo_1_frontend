@@ -2,7 +2,6 @@
 <div class="asignaciones ingreso">
   <section class="page-heading">
     <div>
-      <p class="eyebrow">Administración · Donaciones</p>
       <h1>Importar donantes</h1>
       <p class="lead">Sumá el historial de personas donantes desde un archivo CSV. Si el correo ya está registrado, actualizamos sus datos; si no, creamos el usuario y le enviamos sus credenciales de acceso.</p>
     </div>
@@ -10,10 +9,6 @@
 
   {{> donaciones-tabs}}
 
-  <aside class="hint" data-hint="ingreso-importar" aria-label="Ayuda" hidden>
-    <p>Los archivos grandes (más de 10.000 filas) pueden tardar un par de minutos. Mientras se importa, no cierres ni recargues la página.</p>
-    <button class="hint-close" type="button" aria-label="Cerrar ayuda" data-hint-close><span aria-hidden="true">×</span></button>
-  </aside>
 
   {{#if resultado}}
   <section class="surface-card section-block resultado-importacion" aria-labelledby="resultado-importacion-titulo">

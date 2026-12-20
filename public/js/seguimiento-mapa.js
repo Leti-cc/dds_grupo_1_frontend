@@ -7,7 +7,7 @@ const ZOOM = 14;
 
 const raiz = document.querySelector("[data-seguimiento-mapa]");
 if (raiz && window.L) {
-  const id = raiz.dataset.id;
+  const codigo = raiz.dataset.codigo;
   const actualizado = raiz.querySelector("[data-seguimiento-actualizado]");
   const sinUbicacion = raiz.querySelector("[data-seguimiento-sin-ubicacion]");
   const animar = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +32,7 @@ if (raiz && window.L) {
   async function actualizar() {
     let datos;
     try {
-      const respuesta = await fetch(`/seguimiento/ubicacion?id=${encodeURIComponent(id)}`, {
+      const respuesta = await fetch(`/seguimiento/ubicacion?codigo=${encodeURIComponent(codigo)}`, {
         headers: { Accept: "application/json" },
         cache: "no-store",
       });

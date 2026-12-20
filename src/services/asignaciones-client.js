@@ -94,7 +94,30 @@ export function marcarVencida(req, donacionId) {
   );
 }
 
+/**
+ * Calcula a demanda las sugerencias de asignación de todas las donaciones en depósito (el
+ * backend las calcula solo de noche). Devuelve { donacionesProcesadas }.
+ */
+export function calcularRankings(req) {
+  return llamar(
+    req,
+    "/api/asignaciones/ejecuciones",
+    { method: "POST" },
+    "No se pudieron calcular las sugerencias. Probá de nuevo en unos minutos.",
+  );
+}
+
 /* ---------- Donaciones ---------- */
+
+/** Seguimiento público por código: no necesita sesión y no trae datos de la persona donante. */
+export function obtenerSeguimiento(req, codigo) {
+  return llamar(
+    req,
+    `/api/donaciones/seguimiento/${segmento(codigo)}`,
+    {},
+    "No se pudo consultar la donación.",
+  );
+}
 
 export function obtenerDonacion(req, donacionId) {
   return llamar(

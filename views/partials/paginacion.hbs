@@ -1,4 +1,4 @@
-{{!-- Paginado genérico. Recibe paginacion = { texto, anterior, siguiente } (ver vistaPaginacion en src/lib/asignaciones-vista.js). --}}
+{{!-- Paginado genérico. Recibe paginacion = { texto, anterior, siguiente, saltar } (ver vistaPaginacion en src/lib/asignaciones-vista.js). --}}
 {{#if paginacion}}
 <nav class="paginacion" aria-label="Paginación">
   {{#if paginacion.anterior}}
@@ -12,5 +12,14 @@
   {{else}}
   <span class="button button-outline button-small" aria-disabled="true">Siguiente ›</span>
   {{/if}}
+  {{#with paginacion.saltar}}
+  <form class="paginacion-saltar" method="get" action="{{accion}}">
+    {{#each ocultos}}<input type="hidden" name="{{nombre}}" value="{{valor}}">{{/each}}
+    <input type="hidden" name="ir" value="{{parametro}}">
+    <label><span>Ir a la página</span>
+      <input name="{{parametro}}" type="number" min="1" max="{{total}}" inputmode="numeric" required placeholder="{{actual}}"></label>
+    <button class="button button-outline button-small" type="submit">Ir</button>
+  </form>
+  {{/with}}
 </nav>
 {{/if}}

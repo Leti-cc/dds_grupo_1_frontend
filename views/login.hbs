@@ -12,10 +12,9 @@
       {{#if authError}}<p class="notice notice-error" role="alert">{{authError}}</p>{{/if}}
       {{#if ssoLogoutUrl}}<p><a href="{{ssoLogoutUrl}}">Cerrar la sesión e ingresar con otra cuenta</a></p>{{/if}}
 
+      {{!-- Donantes, entidades y administración entran por el mismo formulario de Keycloak; el rol decide a qué panel se llega. --}}
       <div class="login-paneles">
-        <section class="surface-card login-panel" aria-labelledby="login-donante">
-          <h2 id="login-donante">Persona donante</h2>
-          <p class="muted">Seguí tus donaciones, tus misiones y tus insignias.</p>
+        <section class="surface-card login-panel" aria-label="Opciones de ingreso">
           {{#if socialProviders.length}}
           <div class="auth-social">
             {{#each socialProviders}}
@@ -23,19 +22,11 @@
             {{/each}}
           </div>
           {{/if}}
-          <a class="button button-primary button-wide" href="/auth/start">Ingresar con usuario y contraseña</a>
-        </section>
-
-        <section class="surface-card login-panel" aria-labelledby="login-entidad">
-          <h2 id="login-entidad">Entidad beneficiaria</h2>
-          <p class="muted">Gestioná las necesidades y confirmá las donaciones que recibís.</p>
-          <a class="button button-primary button-wide" href="/auth/start">Ingresar</a>
+          <a class="button button-primary button-wide" href="/auth/start">Iniciar sesión</a>
           <p class="auth-register-prompt">¿Tu organización todavía no tiene cuenta? <a href="/registro">Registrala acá</a></p>
         </section>
       </div>
-
-      <p class="login-admin"><a href="/auth/start">¿Sos administrador? Ingresá acá</a></p>
     </div>
   </section>
-  <footer class="auth-footer"><span>© 2026 DonaTrack</span><nav aria-label="Información"><a href="/legal">Términos y condiciones</a><a href="/legal">Política de privacidad</a><a href="/legal">Ayuda</a></nav></footer>
+  <footer class="auth-footer"><span>© 2026 DonaTrack</span><nav aria-label="Información"><a href="/en-construccion">Términos y condiciones</a><a href="/en-construccion">Política de privacidad</a><a href="/en-construccion">Ayuda</a></nav></footer>
 </div>

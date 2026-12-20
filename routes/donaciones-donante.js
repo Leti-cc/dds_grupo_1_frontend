@@ -5,7 +5,7 @@ import { ESTADOS_DONACION, leerEstado, leerId, leerPagina, urlVolverSegura } fro
 import {
 
   conParametros, opcionesEstado, opcionesSubcategoria, pasosLinea,
-  textoCantidadDonaciones, vistaDonacion, vistaPaginacion,
+  resolverPaginaPedida, textoCantidadDonaciones, urlPaginaCorregida, vistaDonacion, vistaPaginacion,
 
 } from "../src/lib/asignaciones-vista.js";
 
@@ -54,6 +54,12 @@ router.get("/", async (req, res) => {
     const lista = filtrarDonaciones(todas, { donanteId, categoriaId, subcategoriaId, desde, hasta }, subcategorias);
 
     const totalPaginas = Math.max(Math.ceil(lista.length / donaciones.TAMANIO_PAGINA), 1);
+    // Página inexistente: a la última válida; si la escribió la persona, con un toast de error.
+    const corregida = resolverPaginaPedida(req.query, totalPaginas);
+    if (corregida) {
+      if (corregida.error) req.flash({ type: "error", toast: corregida.error });
+      return res.redirect(urlPaginaCorregida(req.originalUrl, "page", corregida.pagina));
+    }
     const pagina = Math.min(leerPagina(req.query.page), totalPaginas);
     const urlFiltros = conParametros(PREFIJO, { ...conservar, estado, categoria: categoriaId, subcategoria: subcategoriaId, desde, hasta });
     const urlActual = conParametros(urlFiltros, { page: pagina > 1 ? pagina : null });

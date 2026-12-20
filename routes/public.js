@@ -1,14 +1,18 @@
 import { Router } from "express";
+import { ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
+import { leerId } from "../src/lib/asignaciones-validacion.js";
+import { filtrarDonaciones } from "../src/lib/donante-filtros.js";
 import {
-  leerNumeroSeguimiento,
+  leerCodigoSeguimiento,
   mensajeErrorSeguimiento,
-  TEXTO_NUMERO_INVALIDO,
+  TEXTO_CODIGO_AJENO,
   ultimaEntrega,
+  vistaMisDonacionesSeguimiento,
   vistaSeguimiento,
   vistaUbicacion,
 } from "../src/lib/seguimiento.js";
 import { ApiError } from "../src/services/api-client.js";
-import { obtenerDonacion } from "../src/services/asignaciones-client.js";
+import { listarDonaciones, obtenerSeguimiento } from "../src/services/asignaciones-client.js";
 import * as logistica from "../src/services/logistica-client.js";
 
 const router = Router();
@@ -38,36 +42,70 @@ const visitorData = {
  */
 const solicitudPublica = (req) => ({ ip: req.ip });
 
+/** Id de la persona donante con sesión iniciada, o null (visitante, entidad, admin). */
+function donanteConSesion(req) {
+  const user = req.session?.user;
+  return user && userHasRole(user, ROLE_ALIASES.DONANTE) ? leerId(user.donanteId) : null;
+}
+
 /**
- * Seguimiento por número de donación: el estado sale de Donaciones (es la fuente de verdad) y el
- * camión y el historial con fechas, de la entrega en Logística. Si Logística no responde, se
- * muestra igual el estado de la donación.
+ * Donaciones en curso de la persona donante con sesión, para listarlas en la pestaña Seguimiento.
+ * Se piden con su token; si falla, la página sigue funcionando con el buscador.
+ */
+async function cargarMisDonaciones(req, donanteId) {
+  try {
+    const todas = await listarDonaciones(req);
+    return { donaciones: filtrarDonaciones(todas, { donanteId }) };
+  } catch (error) {
+    if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
+    return { donaciones: null, error: "No pudimos cargar tus donaciones. Igual podés buscar por código." };
+  }
+}
+
+/**
+ * Seguimiento por código: el estado sale de Donaciones (es la fuente de verdad) y el camión y el
+ * historial con fechas, de la entrega en Logística (que la conoce por el id de la donación). Si
+ * Logística no responde, se muestra igual el estado de la donación.
+ *
+ * Con sesión de donante, además se listan sus donaciones y solo se aceptan sus propios códigos.
  */
 async function loadTrackingPage(req) {
-  const numero = leerNumeroSeguimiento(req.query.id);
-  if (numero.error) {
-    return { queryId: numero.texto, error: numero.error };
+  // ?id= es el link de los mails viejos: se avisa que ahora hace falta el código.
+  const entrada = leerCodigoSeguimiento(req.query.codigo ?? req.query.id);
+  const donanteId = donanteConSesion(req);
+  const mias = donanteId ? await cargarMisDonaciones(req, donanteId) : null;
+  const base = {
+    esDonante: Boolean(donanteId),
+    misDonaciones: mias?.donaciones ? vistaMisDonacionesSeguimiento(mias.donaciones) : [],
+    errorMisDonaciones: mias?.error,
+  };
+
+  if (entrada.error) {
+    return { ...base, queryCodigo: entrada.texto, error: entrada.error };
   }
-  if (!numero.id) {
-    return { queryId: "" };
+  if (!entrada.codigo) {
+    return { ...base, queryCodigo: "" };
+  }
+  if (mias?.donaciones && !mias.donaciones.some((donacion) => donacion.codigoSeguimiento === entrada.codigo)) {
+    return { ...base, queryCodigo: entrada.codigo, error: TEXTO_CODIGO_AJENO };
   }
 
   let donacion;
   try {
-    donacion = await obtenerDonacion(solicitudPublica(req), numero.id);
+    donacion = await obtenerSeguimiento(solicitudPublica(req), entrada.codigo);
   } catch (error) {
     if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
-    return { queryId: numero.id, error: mensajeErrorSeguimiento(error, numero.id) };
+    return { ...base, queryCodigo: entrada.codigo, error: mensajeErrorSeguimiento(error, entrada.codigo) };
   }
 
   let entrega = null;
   let avisoLogistica = null;
   try {
-    entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), numero.id));
+    entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), donacion.id));
   } catch {
     avisoLogistica = "No pudimos consultar el recorrido del camión; el estado de la donación está actualizado.";
   }
-  return { queryId: numero.id, seguimiento: vistaSeguimiento(donacion, entrega), avisoLogistica };
+  return { ...base, queryCodigo: entrada.codigo, seguimiento: vistaSeguimiento(donacion, entrega), avisoLogistica };
 }
 
 router.get("/", async (req, res) => {
@@ -99,7 +137,9 @@ router.get("/entregas/:id", (req, res) => {
   res.render("visitor-delivery", { title: delivery.name, publicPage: true, delivery });
 });
 
-router.get("/legal", (req, res) => res.render("legal", { title: "Información legal", publicPage: true }));
+// Todos los links informativos (pie de página, login) llevan acá hasta que haya contenido real.
+router.get("/en-construccion", (req, res) => res.render("en-construccion", { title: "Página en construcción", publicPage: true }));
+router.get("/legal", (req, res) => res.redirect(301, "/en-construccion"));
 
 // Compatibilidad con la ruta de la SPA anterior.
 router.get("/inicio", (req, res) => res.redirect(301, "/"));
@@ -116,12 +156,14 @@ router.get("/seguimiento", async (req, res) => {
 
 // Posición del camión para el mapa del seguimiento (la pide public/js/seguimiento-mapa.js cada 30 s).
 router.get("/seguimiento/ubicacion", async (req, res) => {
-  const numero = leerNumeroSeguimiento(req.query.id);
-  if (!numero.id) {
-    return res.status(400).json({ mensaje: TEXTO_NUMERO_INVALIDO });
+  const entrada = leerCodigoSeguimiento(req.query.codigo);
+  if (!entrada.codigo) {
+    return res.status(400).json({ mensaje: entrada.error ?? "Falta el código de seguimiento." });
   }
   try {
-    const entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), numero.id));
+    // Se resuelve el código en cada consulta: Logística conoce la donación por su id.
+    const donacion = await obtenerSeguimiento(solicitudPublica(req), entrada.codigo);
+    const entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), donacion.id));
     if (entrega?.estado !== "EN_TRASLADO") {
       return res.json({ disponible: false, enCamino: false });
     }

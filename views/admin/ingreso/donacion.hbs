@@ -2,7 +2,6 @@
 <div class="asignaciones ingreso">
   <section class="page-heading">
     <div>
-      <p class="eyebrow">Administración · Donaciones</p>
       <h1>Registrar donación</h1>
       <p class="lead">Cargá todo lo que trae el donante en una sola vez. El sistema agrupa los bienes por subcategoría y genera una donación independiente por cada grupo.</p>
     </div>
@@ -16,10 +15,6 @@
   {{#if sinSubcategorias}}<p class="notice notice-info" role="alert">Todavía no hay subcategorías cargadas, así que no se pueden registrar bienes. Pedí que se carguen y volvé a intentar.</p>{{/if}}
 
   {{#if hayFormulario}}
-  <aside class="hint" data-hint="ingreso-donacion" aria-label="Ayuda" hidden>
-    <p>Sumá un bien por cada producto distinto. Según la subcategoría te pedimos el vencimiento (perecederos) o si es nuevo o usado (muebles, ropa). Podés agregar hasta {{maxBienes}} bienes por carga.</p>
-    <button class="hint-close" type="button" aria-label="Cerrar ayuda" data-hint-close><span aria-hidden="true">×</span></button>
-  </aside>
 
   <div class="ingreso-layout">
     <div class="ingreso-principal">
@@ -58,7 +53,6 @@
 
     <aside class="ingreso-lateral" aria-label="Resumen de la carga">
       <section class="surface-card donante-card" aria-labelledby="donante-titulo">
-        <p class="eyebrow">Donante</p>
         <h2 id="donante-titulo">{{donante.nombre}}</h2>
         <p><span class="tag {{donante.tipoClase}}">{{donante.tipoTexto}}</span></p>
         <dl class="datos-donante">
@@ -70,7 +64,6 @@
       </section>
 
       <section class="surface-card segmentacion" aria-labelledby="segmentacion-titulo">
-        <p class="eyebrow">Vista previa</p>
         <h2 id="segmentacion-titulo">Así se va a segmentar</h2>
         <div id="segmentacion" aria-live="polite" data-segmentacion>
           <p class="section-description">Elegí la subcategoría de cada bien y acá ves cuántas donaciones se generan. Los bienes de una misma subcategoría quedan juntos.</p>

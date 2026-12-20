@@ -1,20 +1,12 @@
 <section class="page-heading dashboard-heading">
-  <div><p class="eyebrow">Espacio de entidad beneficiaria</p><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
-  <span class="tag tag-green">Datos desde los servicios</span>
+  <div><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
 </section>
 {{#if requiresAuth}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 {{#unless requiresAuth}}
-<section class="surface-card entity-filter">
-  <form id="entity-filter-form" class="inline-form" method="get" action="/entidad">
-    <label class="field grow"><span>Identificador de entidad</span><input name="id" type="number" min="1" value="{{entityId}}" placeholder="ID asignado por DonaTrack"></label>
-    <button class="button button-outline" type="submit">Consultar</button>
-  </form>
-  <p class="field-hint">El ID se obtiene del perfil de la organización. Esta pantalla no inventa datos si la entidad no está configurada.</p>
-</section>
 {{#if entityId}}
   <section class="metric-grid">
-    <article class="metric-card"><span>Necesidades activas</span><strong>{{needs.length}}</strong><small>Recurso de necesidades</small></article>
-    <article class="metric-card metric-blue"><span>Entregas vinculadas</span><strong>—</strong><small>La API aún no informa entidadId</small></article>
+    <article class="metric-card"><span>Necesidades activas</span><strong>{{needs.length}}</strong></article>
+    <article class="metric-card metric-blue"><span>Entregas en curso</span><strong>{{totalEnCurso}}</strong></article>
     <article class="metric-card metric-green"><span>Organización</span><strong class="metric-word">{{entityName}}</strong><small>{{entityAddress}}</small></article>
   </section>
   {{#if errors.needs}}<p class="notice notice-error">{{errors.needs}}</p>{{/if}}
@@ -22,9 +14,8 @@
   {{#if errors.subcategories}}<p class="notice notice-error">{{errors.subcategories}}</p>{{/if}}
   <section class="dashboard-grid">
     <div class="surface-card">
-      <div class="section-heading"><div><p class="eyebrow">Abastecimiento</p><h2>Necesidades comunitarias</h2></div><button class="button button-primary button-small" type="button" data-action="toggle-need-form">Nueva necesidad</button></div>
+      <div class="section-heading"><div><h2>Necesidades comunitarias</h2></div><button class="button button-primary button-small" type="button" data-action="toggle-need-form">Nueva necesidad</button></div>
       <form id="need-form" class="form-stack form-panel" method="post" action="/entidad/necesidades" {{#unless formErrors.need}}hidden{{/unless}}>
-        <input type="hidden" name="entidadId" value="{{entityId}}">
         <label class="field"><span>Subcategoría</span><select name="subcategoriaId" required><option value="">Seleccioná una subcategoría</option>{{#each subcategories}}<option value="{{id}}" {{selectedIf id ../values.need.subcategoriaId}}>{{nombre}}</option>{{/each}}</select></label>
         <label class="field"><span>Descripción</span><input name="descripcion" required maxlength="250" placeholder="Qué necesita la organización" value="{{values.need.descripcion}}"></label>
         <label class="field"><span>Cantidad</span><input name="cantidad" type="number" min="1" required value="{{values.need.cantidad}}"></label>
@@ -40,12 +31,14 @@
       {{else}}<div class="empty-state compact">No hay necesidades registradas para esta entidad.</div>{{/if}}
     </div>
     <div class="surface-card">
-      <div class="section-heading"><div><p class="eyebrow">Logística</p><h2>Entregas en curso</h2></div></div>
-      <div class="empty-state compact"><strong>Falta vincular entregas con la entidad.</strong><span>El endpoint de logística no devuelve entidadId. Se necesita ese dato o un endpoint de consulta por entidad.</span></div>
+      <div class="section-heading"><div><h2>Entregas en curso</h2></div></div>
+      {{#if entregasEnCurso.length}}<ul class="data-list">{{#each entregasEnCurso}}<li><div><strong><a class="text-link" href="/entidad/donaciones/{{id}}">{{descripcion}}</a></strong><small>{{subcategoriaNombre}} · {{cantidadTexto}}</small></div><span class="tag {{estado.clase}}">{{estado.texto}}</span></li>{{/each}}</ul>
+      <a class="text-link" href="/entidad/donaciones">Ver todas las donaciones asignadas →</a>
+      {{else if errorEnCurso}}<div class="empty-state compact">{{errorEnCurso}}</div>
+      {{else}}<div class="empty-state compact"><strong>No tenés entregas en camino.</strong><span>Cuando una donación asignada salga del depósito, la vas a ver acá.</span></div>{{/if}}
     </div>
   </section>
 {{else}}
-  {{#if errors.needs}}<p class="notice notice-error">{{errors.needs}}</p>{{/if}}
-  <section class="surface-card empty-state"><strong>Seleccioná una entidad para ver su actividad.</strong><span>Ingresá el ID que devuelve el servicio de donaciones.</span></section>
+  {{#if sinEntidad}}<section class="surface-card empty-state"><strong>Tu cuenta no está asociada a una entidad.</strong><span>Contactá a la administración.</span></section>{{/if}}
 {{/if}}
 {{/unless}}

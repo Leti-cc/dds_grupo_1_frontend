@@ -1,16 +1,43 @@
 import { Router } from "express";
 import { ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
+import { leerId } from "../src/lib/asignaciones-validacion.js";
+import { vistaDonacion } from "../src/lib/asignaciones-vista.js";
 import { field, formErrorStatus, loadSection, readArray } from "../src/lib/page-data.js";
+import * as donaciones from "../src/services/asignaciones-client.js";
 import { authService } from "../src/services/auth-service.js";
 import { donatrackService } from "../src/services/donatrack-service.js";
 
 const router = Router();
 
+const TEXTO_SIN_ENTIDAD = "Tu cuenta no está asociada a una entidad. Contactá a la administración.";
+
 function isEntitySession(session) {
   return Boolean(session) && userHasRole(session.user, ROLE_ALIASES.ENTIDAD);
 }
 
-async function loadEntityPage(req, requestedId) {
+/** Entidad de la sesión: la única que puede ver y gestionar. Nunca sale de la URL ni del formulario. */
+function entidadDeLaSesion(session) {
+  return leerId(session?.user?.entidadId);
+}
+
+const ESTADOS_EN_CURSO = ["LISTA_PARA_ENTREGAR", "EN_TRASLADO"];
+const MAXIMO_EN_CURSO = 5;
+
+/** Donaciones de la entidad que están por salir o en camino. */
+async function cargarEntregasEnCurso(req, entityId) {
+  try {
+    const pagina = await donaciones.listarDonacionesDeEntidad(req, entityId, { estados: ESTADOS_EN_CURSO, size: MAXIMO_EN_CURSO });
+    return {
+      entregasEnCurso: (pagina?.contenido ?? []).map((donacion) => vistaDonacion(donacion)),
+      totalEnCurso: pagina?.totalElementos ?? 0,
+    };
+  } catch (error) {
+    if (!error.mensajeUsuario) console.error("[entidad] Error inesperado:", error);
+    return { entregasEnCurso: [], totalEnCurso: "—", errorEnCurso: "No se pudieron cargar las entregas en curso." };
+  }
+}
+
+async function loadEntityPage(req) {
   const session = authService.getSession(req);
   if (!isEntitySession(session)) {
     return {
@@ -21,16 +48,12 @@ async function loadEntityPage(req, requestedId) {
         : "Iniciá sesión como entidad para consultar sus necesidades.",
     };
   }
-  const id = requestedId || session?.user?.entidadId || "";
-  if (!id) {
-    return { entityId: "" };
-  }
-  const entityId = Number(id);
-  if (!Number.isSafeInteger(entityId) || entityId < 1) {
-    return { entityId: "", errors: { needs: "El ID de entidad debe ser un número entero positivo." } };
+  const entityId = entidadDeLaSesion(session);
+  if (!entityId) {
+    return { entityId: "", sinEntidad: true };
   }
 
-  const [needs, entities, subcategories] = await Promise.all([
+  const [needs, entities, subcategories, enCurso] = await Promise.all([
     loadSection(
       () => donatrackService.getNeeds(req, { entidadId: entityId }),
       (value) => readArray(value, "necesidades"),
@@ -43,9 +66,11 @@ async function loadEntityPage(req, requestedId) {
       () => donatrackService.getSubcategories(req),
       (value) => readArray(value, "subcategorías"),
     ),
+    cargarEntregasEnCurso(req, entityId),
   ]);
   const entity = entities.data?.find((item) => Number(item.id) === entityId);
   return {
+    ...enCurso,
     entityId,
     entityName: entity?.razonSocial ?? `Entidad #${entityId}`,
     entityAddress: entity?.direccion ?? "Dirección no informada",
@@ -59,12 +84,15 @@ async function loadEntityPage(req, requestedId) {
   };
 }
 
-/** Arma el body de la necesidad igual que lo hacía la SPA y valida lo mismo que el HTML5. */
-function buildNeed(body) {
+/**
+ * Arma el body de la necesidad igual que lo hacía la SPA y valida lo mismo que el HTML5.
+ * La entidad es siempre la de la sesión, nunca la del formulario.
+ */
+function buildNeed(body, entidadId) {
   const type = field(body, "tipo") === "EXTRAORDINARIA" ? "EXTRAORDINARIA" : "RECURRENTE";
   const descripcion = field(body, "descripcion");
   const need = {
-    entidadId: Number(field(body, "entidadId")),
+    entidadId,
     subcategoriaId: Number(field(body, "subcategoriaId")),
     descripcion,
     cantidad: Number(field(body, "cantidad")),
@@ -90,26 +118,29 @@ function buildNeed(body) {
 }
 
 router.get("/entidad", async (req, res) => {
-  const id = String(req.query.id ?? "").trim();
-  res.render("entity", { title: "Entidad", ...(await loadEntityPage(req, id)) });
+  res.render("entity", { title: "Entidad", ...(await loadEntityPage(req)) });
 });
 
 router.post("/entidad/necesidades", async (req, res) => {
-  const entityId = field(req.body, "entidadId");
   const renderWithError = async (status, message) => {
     res.status(status).render("entity", {
       title: "Entidad",
-      ...(await loadEntityPage(req, entityId)),
+      ...(await loadEntityPage(req)),
       formErrors: { need: message },
       values: { need: req.body },
     });
   };
 
-  if (!isEntitySession(authService.getSession(req))) {
+  const session = authService.getSession(req);
+  if (!isEntitySession(session)) {
     return renderWithError(403, "Iniciá sesión como entidad para registrar necesidades.");
   }
+  const entidadId = entidadDeLaSesion(session);
+  if (!entidadId) {
+    return renderWithError(403, TEXTO_SIN_ENTIDAD);
+  }
 
-  const { need, error } = buildNeed(req.body);
+  const { need, error } = buildNeed(req.body, entidadId);
   if (error) {
     return renderWithError(400, error);
   }
@@ -121,7 +152,7 @@ router.post("/entidad/necesidades", async (req, res) => {
   }
 
   req.flash({ type: "success", toast: "Necesidad registrada." });
-  return res.redirect(`/entidad?id=${encodeURIComponent(need.entidadId)}`);
+  return res.redirect("/entidad");
 });
 
 export default router;

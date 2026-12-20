@@ -1,7 +1,7 @@
 <div class="asignaciones">
   <a class="text-link" href="{{volver}}">← Volver</a>
   <section class="page-heading dashboard-heading">
-    <div><p class="eyebrow">Donante · Mis donaciones</p><h1>Detalle de donación</h1></div>
+    <div><h1>Detalle de donación</h1></div>
     {{#if donacion}}<span class="tag {{donacion.estado.clase}}">{{donacion.estado.texto}}</span>{{/if}}
   </section>
 
@@ -9,7 +9,7 @@
   {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
 
   {{#if donacion}}
-  {{#if donacion.enTraslado}}{{> seguimiento-en-camino id=donacion.id}}{{/if}}
+  {{> seguimiento-en-camino codigo=donacion.codigoSeguimiento enTraslado=donacion.enTraslado}}
   <div class="detalle-donacion">
     <section class="surface-card" aria-labelledby="datos-titulo">
       <h2 class="visually-hidden" id="datos-titulo">Datos de la donación</h2>
@@ -36,7 +36,6 @@
     <section class="surface-card timeline" aria-labelledby="linea-titulo">
       <h2 id="linea-titulo">Seguimiento de entrega</h2>
       {{> asignaciones-linea pasos=pasos}}
-      <p class="muted">El servicio todavía no informa la fecha de cada cambio de estado.</p>
     </section>
   </div>
 

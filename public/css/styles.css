@@ -1181,6 +1181,14 @@ h3 {
   border-bottom: 0;
 }
 
+/* Estado + botón a la derecha de una fila (Seguimiento: "Tus donaciones en curso"). */
+.data-list-acciones {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
 .data-list li > div {
   display: flex;
   min-width: 0;
@@ -1976,6 +1984,16 @@ td small {
   gap: 12px;
 }
 
+/* Asignación: "Calcular sugerencias ahora" arriba de la cola de pendientes. */
+.calcular-sugerencias {
+  margin-bottom: 16px;
+}
+
+.calcular-sugerencias p {
+  margin: 0;
+  color: var(--muted);
+}
+
 .notice-demo {
   padding: 14px 16px;
   margin: 14px 0;
@@ -2607,6 +2625,29 @@ td small {
   opacity: 0.45;
 }
 
+/* "Ir a la página N": ocupa su propia fila debajo de Anterior / Siguiente. */
+.paginacion-saltar {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.paginacion-saltar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paginacion-saltar input[type="number"] {
+  width: 5.5em;
+  padding: 6px 8px;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  font: inherit;
+}
+
 .detalle-donacion {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr);
@@ -3076,22 +3117,7 @@ td small {
   gap: 12px;
 }
 
-.login-panel h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
 .login-panel .auth-social {
   display: grid;
   gap: 8px;
-}
-
-.login-admin {
-  margin-top: 20px;
-  text-align: center;
-  font-size: 0.85rem;
-}
-
-.login-admin a {
-  color: var(--muted);
 }

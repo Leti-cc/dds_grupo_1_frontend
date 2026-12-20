@@ -75,18 +75,67 @@ export function conParametros(url, parametros) {
 /**
  * Paginado del partial paginacion.hbs. pagina viene del backend (desde 0);
  * el usuario ve las páginas desde 1. Con una sola página no se muestra.
+ *
+ * parametro: nombre del parámetro de la URL (una pantalla con dos listas usa uno distinto por
+ * lista). ancla: "#id" de la sección, para volver a ella al cambiar de página.
+ * saltar: datos del formulario "Ir a la página N" (GET a la misma ruta, con los filtros como
+ * campos ocultos y ir=<parametro> para saber que la página la escribió la persona).
  */
-export function vistaPaginacion({ pagina = 0, totalPaginas = 0 } = {}, urlBase) {
+export function vistaPaginacion({ pagina = 0, totalPaginas = 0 } = {}, urlBase, { parametro = "page", ancla = "" } = {}) {
   if (!(totalPaginas > 1)) {
     return null;
   }
   const actual = pagina + 1;
-  const enlace = (numero) => conParametros(urlBase, { page: numero > 1 ? numero : null });
+  const enlace = (numero) => `${conParametros(urlBase, { [parametro]: numero > 1 ? numero : null })}${ancla}`;
+  const url = new URL(urlBase, "http://bff.local");
   return {
     texto: `Página ${actual} de ${totalPaginas}`,
     anterior: actual > 1 ? enlace(actual - 1) : null,
     siguiente: actual < totalPaginas ? enlace(actual + 1) : null,
+    saltar: {
+      accion: `${url.pathname}${ancla}`,
+      ocultos: [...url.searchParams]
+        .filter(([nombre]) => nombre !== parametro && nombre !== "ir")
+        .map(([nombre, valor]) => ({ nombre, valor })),
+      parametro,
+      actual,
+      total: totalPaginas,
+    },
   };
+}
+
+const primerValor = (valor) => (Array.isArray(valor) ? valor[0] : valor);
+
+/**
+ * Decide qué hacer con la página pedida en la URL antes de mostrar una lista paginada.
+ * Devuelve null si se puede mostrar tal cual, o { pagina, error } para redirigir:
+ * - pagina: la página a la que ir (la última si se pidió una mayor, la 1 si no es un número).
+ * - error: solo si la página la escribió la persona en "Ir a la página" (ir=<parametro>). Un link
+ *   viejo (por ejemplo, la última página quedó vacía después de asignar) se corrige sin avisar.
+ */
+export function resolverPaginaPedida(query, totalPaginas, parametro = "page") {
+  const texto = String(primerValor(query?.[parametro]) ?? "").trim();
+  const escrita = primerValor(query?.ir) === parametro;
+  const total = Math.max(Number(totalPaginas) || 0, 1);
+  const numero = /^\d{1,9}$/.test(texto) ? Number(texto) : NaN;
+  const valida = texto === "" || (numero >= 1 && numero <= total);
+
+  if (valida) {
+    // Página correcta escrita a mano: se redirige solo para sacar el ir=… de la URL.
+    return escrita ? { pagina: numero || 1, error: null } : null;
+  }
+  const paginas = total === 1 ? "hay 1 página" : `hay ${total} páginas`;
+  return {
+    pagina: numero > total ? total : 1,
+    error: escrita
+      ? Number.isNaN(numero) ? `Esa página no existe: ${paginas}.` : `La página ${numero} no existe: ${paginas}.`
+      : null,
+  };
+}
+
+/** URL de la redirección de resolverPaginaPedida: la actual con la página corregida y sin ir. */
+export function urlPaginaCorregida(urlActual, parametro, pagina, ancla = "") {
+  return `${conParametros(urlActual, { [parametro]: pagina > 1 ? pagina : null, ir: null })}${ancla}`;
 }
 
 /**
@@ -134,6 +183,7 @@ export function vistaDonacion(donacion, hoy = new Date()) {
   const items = donacion.items ?? [];
   return {
     id: donacion.id,
+    codigoSeguimiento: donacion.codigoSeguimiento || null,
     descripcion: donacion.descripcion || `Donación #${donacion.id}`,
     subcategoriaNombre: donacion.subcategoriaNombre ?? SIN_DATO,
     cantidadTexto: formatoNumero(donacion.cantidadTotal),
@@ -152,7 +202,7 @@ export function vistaDonacion(donacion, hoy = new Date()) {
 /* ---------- Cola de pendientes y ranking ---------- */
 
 export const AYUDA_PENDIENTE =
-  "Entró después del último cálculo. Va a tener ranking después del cálculo de esta noche.";
+  "Entró después del último cálculo. Usá \"Calcular sugerencias ahora\" o esperá al cálculo de esta noche.";
 
 function chipRanking(ranking) {
   if (ranking?.estado !== "CALCULADO") {
