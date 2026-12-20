@@ -1,7 +1,7 @@
 <div class="asignaciones">
   <a class="text-link" href="{{volver}}">← Volver a todas las donaciones</a>
   <section class="page-heading dashboard-heading">
-    <div><h1>Donación #{{id}}</h1>{{#if donacion}}<p class="lead">{{donacion.descripcion}}</p>{{/if}}</div>
+    <div><p class="eyebrow">Administración · Donaciones</p><h1>Donación #{{id}}</h1>{{#if donacion}}<p class="lead">{{donacion.descripcion}}</p>{{/if}}</div>
     {{#if donacion}}<span class="tag {{donacion.estado.clase}}">{{donacion.estado.texto}}</span>{{/if}}
   </section>
 

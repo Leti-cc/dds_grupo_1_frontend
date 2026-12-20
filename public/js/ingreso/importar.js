@@ -1,4 +1,10 @@
 // Importación CSV: valida el archivo antes de subirlo (tipo y tamaño) y avisa que la importación está en curso.
+// Mientras el backend procesa el archivo en segundo plano, la página de avance se recarga cada pocos segundos.
+
+const RECARGA_AVANCE_MS = 3000;
+if (document.querySelector("[data-importacion-en-curso]")) {
+  setTimeout(() => window.location.reload(), RECARGA_AVANCE_MS);
+}
 
 const formulario = document.querySelector("#importar-form");
 

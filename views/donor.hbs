@@ -1,5 +1,5 @@
 <section class="page-heading dashboard-heading">
-  <div><h1>Hola{{#if userName}}, {{userName}}{{/if}}</h1><p class="lead">Consultá tus aportes, misiones e impacto en la red.</p></div>
+  <div><p class="eyebrow">Donante · Panel</p><h1>Hola{{#if userName}}, {{userName}}{{/if}}</h1><p class="lead">Consultá tus aportes, misiones e impacto en la red.</p></div>
   {{#if userName}}<span class="tag tag-violet">Perfil: {{userName}}</span>{{else}}<a class="button button-primary" href="/login">Ingresar</a>{{/if}}
 </section>
 {{#if errors.profile}}<p class="notice notice-error">{{errors.profile}}</p>{{/if}}

@@ -5,8 +5,11 @@ import { ApiError, apiRequest } from "./api-client.js";
 
 export const MENSAJE_NO_DISPONIBLE = "El servicio de donaciones no está disponible en este momento";
 
-/** La importación de ~20.000 filas es sincrónica en el backend: el timeout normal (5 s) no alcanza. */
-export const TIMEOUT_IMPORTACION_MS = 120_000;
+/**
+ * Subir el CSV: el backend solo lo recibe y arranca la importación en segundo plano (responde 202 con el id),
+ * así que alcanza con lo que tarda en viajar un archivo de hasta 25 MB. El avance se consulta aparte.
+ */
+export const TIMEOUT_IMPORTACION_MS = 60_000;
 
 /**
  * Registrar una donación segmenta, guarda y avisa a Incentivos por cada donación resultante: puede
@@ -92,8 +95,8 @@ export function crearDonante(req, donante) {
 }
 
 /**
- * Importación masiva (POST multipart, campo "file"). Devuelve ImportacionCsvResultadoDTO:
- * { totalProcesados, creados, actualizados, errores: [{ linea, motivo }] }.
+ * Importación masiva (POST multipart, campo "file"). El backend la procesa en segundo plano y devuelve
+ * ImportacionCsvResultadoDTO con { id, estado: "EN_CURSO", totalFilas }; el avance se pide con estadoImportacion(id).
  * archivo: un File/Blob con name (lo que devuelve formData() de la API web).
  */
 export function importarDonantes(req, archivo) {
@@ -104,6 +107,19 @@ export function importarDonantes(req, archivo) {
     "/api/donantes/importaciones",
     { method: "POST", form, timeoutMs: TIMEOUT_IMPORTACION_MS },
     "No se pudo importar el archivo. Probá de nuevo en unos minutos.",
+  );
+}
+
+/**
+ * Avance de una importación: { id, estado (EN_CURSO | FINALIZADA | FALLIDA), totalFilas, totalProcesados,
+ * creados, actualizados, cantidadErrores, errores: [{ linea, motivo }], mensaje }.
+ */
+export function estadoImportacion(req, id) {
+  return llamar(
+    req,
+    `/api/donantes/importaciones/${encodeURIComponent(id)}`,
+    {},
+    "No se pudo consultar el avance de la importación.",
   );
 }
 

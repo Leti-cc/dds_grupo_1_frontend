@@ -1,3 +1,5 @@
+import { validarCampos } from './validacion.js';
+
 const form = document.querySelector('#entity-register-form');
 if (form) {
   const panels = [...form.querySelectorAll('[data-register-step]')];
@@ -33,14 +35,13 @@ if (form) {
     if (step === panels.length) fillSummary();
   }
 
+  // Mismo formato de error que el resto del sitio: campo en rojo y aviso arriba (public/js/validacion.js).
   function validateStep(step) {
     if (step === 2) checkPasswords();
     const panel = panels[step - 1];
-    const invalid = [...panel.querySelectorAll('input, select')].find((input) => !input.checkValidity());
-    if (!invalid) return true;
+    if (validarCampos(panel, { form, incluirOcultos: true })) return true;
     showStep(step);
-    invalid.focus();
-    invalid.reportValidity();
+    form.querySelector('.resumen-errores')?.focus();
     return false;
   }
 

@@ -1,5 +1,5 @@
 <section class="page-heading dashboard-heading">
-  <div><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
+  <div><p class="eyebrow">Entidad · Panel</p><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
 </section>
 {{#if requiresAuth}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 {{#unless requiresAuth}}
@@ -7,7 +7,7 @@
   <section class="metric-grid">
     <article class="metric-card"><span>Necesidades activas</span><strong>{{needs.length}}</strong></article>
     <article class="metric-card metric-blue"><span>Entregas en curso</span><strong>{{totalEnCurso}}</strong></article>
-    <article class="metric-card metric-green"><span>Organización</span><strong class="metric-word">{{entityName}}</strong><small>{{entityAddress}}</small></article>
+    <article class="metric-card metric-green"><span>Organización</span><strong class="metric-word">{{entityName}}</strong></article>
   </section>
   {{#if errors.needs}}<p class="notice notice-error">{{errors.needs}}</p>{{/if}}
   {{#if errors.entities}}<p class="notice notice-error">{{errors.entities}}</p>{{/if}}

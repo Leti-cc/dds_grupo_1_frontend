@@ -1,10 +1,10 @@
 <section class="page-heading dashboard-heading">
-  <div><h1>Panel</h1><p class="lead">Consultá recursos de donaciones, transporte y donantes de la red.</p></div>
+  <div><p class="eyebrow">Administración · Panel</p><h1>Panel</h1><p class="lead">Consultá recursos de donaciones, transporte y donantes de la red.</p></div>
 </section>
 {{#if authMessage}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 <section class="metric-grid">
   <article class="metric-card"><span>Donaciones registradas</span><strong>{{metrics.donations}}</strong></article>
-  <article class="metric-card metric-blue"><span>Donantes</span><strong>{{metrics.donors}}</strong><small>Personas y organizaciones</small></article>
+  <article class="metric-card metric-blue"><span>Donantes</span><strong>{{metrics.donors}}</strong></article>
   <article class="metric-card metric-violet"><span>Camiones activos</span><strong>{{metrics.trucks}}</strong></article>
   <article class="metric-card metric-green"><span>Entregas pendientes</span><strong>{{metrics.pending}}</strong></article>
 </section>
