@@ -1,6 +1,15 @@
 import { Router } from "express";
-import { loadSection, normalizeDelivery } from "../src/lib/page-data.js";
-import { donatrackService } from "../src/services/donatrack-service.js";
+import {
+  leerNumeroSeguimiento,
+  mensajeErrorSeguimiento,
+  TEXTO_NUMERO_INVALIDO,
+  ultimaEntrega,
+  vistaSeguimiento,
+  vistaUbicacion,
+} from "../src/lib/seguimiento.js";
+import { ApiError } from "../src/services/api-client.js";
+import { obtenerDonacion } from "../src/services/asignaciones-client.js";
+import * as logistica from "../src/services/logistica-client.js";
 
 const router = Router();
 
@@ -22,17 +31,43 @@ const visitorData = {
   ],
 };
 
+/**
+ * El seguimiento es público: consulta sin el token de la sesión. Así una persona donante ve
+ * lo mismo que un visitante, y un token vencido (o de otro emisor) no hace fallar la consulta.
+ * Se conserva la IP para el rate limiting por visitante.
+ */
+const solicitudPublica = (req) => ({ ip: req.ip });
+
+/**
+ * Seguimiento por número de donación: el estado sale de Donaciones (es la fuente de verdad) y el
+ * camión y el historial con fechas, de la entrega en Logística. Si Logística no responde, se
+ * muestra igual el estado de la donación.
+ */
 async function loadTrackingPage(req) {
-  const id = String(req.query.id ?? "").trim();
-  if (!id) {
+  const numero = leerNumeroSeguimiento(req.query.id);
+  if (numero.error) {
+    return { queryId: numero.texto, error: numero.error };
+  }
+  if (!numero.id) {
     return { queryId: "" };
   }
-  const result = await loadSection(() => donatrackService.getDelivery(req, id));
-  return {
-    queryId: id,
-    delivery: result.data ? normalizeDelivery(result.data) : null,
-    error: result.error,
-  };
+
+  let donacion;
+  try {
+    donacion = await obtenerDonacion(solicitudPublica(req), numero.id);
+  } catch (error) {
+    if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
+    return { queryId: numero.id, error: mensajeErrorSeguimiento(error, numero.id) };
+  }
+
+  let entrega = null;
+  let avisoLogistica = null;
+  try {
+    entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), numero.id));
+  } catch {
+    avisoLogistica = "No pudimos consultar el recorrido del camión; el estado de la donación está actualizado.";
+  }
+  return { queryId: numero.id, seguimiento: vistaSeguimiento(donacion, entrega), avisoLogistica };
 }
 
 router.get("/", async (req, res) => {
@@ -70,7 +105,36 @@ router.get("/legal", (req, res) => res.render("legal", { title: "Información le
 router.get("/inicio", (req, res) => res.redirect(301, "/"));
 
 router.get("/seguimiento", async (req, res) => {
-  res.render("tracking", { title: "Seguimiento", ...(await loadTrackingPage(req)) });
+  const datos = await loadTrackingPage(req);
+  res.render("tracking", {
+    title: "Seguimiento",
+    publicPage: true,
+    leaflet: Boolean(datos.seguimiento?.mapa),
+    ...datos,
+  });
+});
+
+// Posición del camión para el mapa del seguimiento (la pide public/js/seguimiento-mapa.js cada 30 s).
+router.get("/seguimiento/ubicacion", async (req, res) => {
+  const numero = leerNumeroSeguimiento(req.query.id);
+  if (!numero.id) {
+    return res.status(400).json({ mensaje: TEXTO_NUMERO_INVALIDO });
+  }
+  try {
+    const entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), numero.id));
+    if (entrega?.estado !== "EN_TRASLADO") {
+      return res.json({ disponible: false, enCamino: false });
+    }
+    const ubicacion = await logistica.ubicacionCamionDeEntrega(solicitudPublica(req), entrega.id);
+    return res.json({ enCamino: true, ...vistaUbicacion(ubicacion) });
+  } catch (error) {
+    const status = error instanceof ApiError && error.status === 404 ? 200 : 502;
+    return res.status(status).json({
+      disponible: false,
+      enCamino: status === 200 ? false : undefined,
+      mensaje: error.mensajeUsuario ?? "No se pudo consultar la ubicación del camión.",
+    });
+  }
 });
 
 export default router;

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { ENABLE_DEMO_TOOLS, MAPA_POLLING_MS } from "../src/config.js";
-import { armarRutasSimuladas } from "../src/lib/logistica-simulador.js";
+import { armarRutasSimuladas, LUGARES_DEMO, lugarPorClave } from "../src/lib/logistica-simulador.js";
 import { validarCamion } from "../src/lib/logistica-validacion.js";
 import {
   datosMapa,
@@ -20,6 +20,7 @@ const VISTA_CAMIONES = "admin/logistica/camiones";
 const VISTA_EDITAR = "admin/logistica/camion-editar";
 const VISTA_ENTREGAS = "admin/logistica/entregas";
 const VISTA_MAPA = "admin/logistica/mapa";
+const URL_MAPA = "/admin/logistica/mapa";
 const MAX_MOTIVO_BAJA = 250;
 
 const BANNER_PLANIFICACION =
@@ -261,13 +262,54 @@ router.post("/rutas/:patente/iniciar", async (req, res) => {
 /* ---------- Mapa ---------- */
 
 // La página llega sin datos: los trae el navegador por polling contra /mapa/datos.
-router.get("/mapa", (req, res) => {
+// Con el modo demostración, además, el simulador de ubicación necesita la lista de camiones.
+router.get("/mapa", async (req, res) => {
+  let simulador = null;
+  if (ENABLE_DEMO_TOOLS) {
+    const camiones = await cargarSeccion(
+      () => logistica.listarCamiones(req),
+      (valor) => readArray(valor, "camiones").filter((camion) => camion.activo !== false),
+    );
+    simulador = {
+      camiones: (camiones.datos ?? []).map((camion) => ({ patente: camion.patente })),
+      lugares: LUGARES_DEMO,
+      error: camiones.error,
+    };
+  }
   res.render(VISTA_MAPA, {
     title: "Mapa · Logística",
     tab: "mapa",
     leaflet: true,
     pollingMs: MAPA_POLLING_MS,
+    simulador,
   });
+});
+
+// Solo para la demo: mueve un camión a un lugar conocido (Obelisco, La Bombonera...). El mapa
+// del admin y el del seguimiento público lo toman en su próximo polling.
+router.post("/mapa/mover", async (req, res) => {
+  if (!ENABLE_DEMO_TOOLS) {
+    return res.status(404).render("error", {
+      title: "No disponible",
+      heading: "Herramienta no disponible",
+      message: "El simulador de ubicación solo funciona con el modo demostración activado.",
+    });
+  }
+
+  const patente = String(req.body?.patente ?? "").trim();
+  const lugar = lugarPorClave(String(req.body?.lugar ?? ""));
+  if (!patente || !lugar) {
+    req.flash({ type: "error", toast: "Elegí un camión y un lugar de la lista." });
+    return res.redirect(URL_MAPA);
+  }
+
+  try {
+    await logistica.actualizarUbicacion(req, patente, { latitud: lugar.latitud, longitud: lugar.longitud });
+    req.flash({ type: "success", toast: `Camión ${patente} movido a ${lugar.nombre}.` });
+  } catch (error) {
+    req.flash({ type: "error", toast: mensajeDe(error, `No se pudo mover el camión ${patente}.`) });
+  }
+  return res.redirect(URL_MAPA);
 });
 
 // Endpoint del front: el navegador le pega a este, nunca a la API de logística.

@@ -23,10 +23,9 @@ export function leerPaginaNotificaciones(value) {
   return value;
 }
 
-/** Links anterior/siguiente del historial: conservan el período del ranking y vuelven a la sección. */
-export function paginacionNotificaciones(paginaDTO, rankingPeriod) {
-  const urlBase = conParametros("/administracion", { periodo: rankingPeriod === "ultimo" ? null : rankingPeriod });
-  const paginacion = vistaPaginacion(paginaDTO, urlBase);
+/** Links anterior/siguiente del historial: vuelven a la sección del historial. */
+export function paginacionNotificaciones(paginaDTO) {
+  const paginacion = vistaPaginacion(paginaDTO, "/administracion");
   if (!paginacion) return null;
   return {
     ...paginacion,
@@ -45,17 +44,12 @@ async function loadAdminPage(req) {
         : "Iniciá sesión con un perfil de administración para consultar el panel.",
       trucks: [],
       notifications: [],
-      ranking: null,
-      rankingPeriods: [],
-      rankingPeriod: "ultimo",
       metrics: { donations: "—", donors: "—", trucks: "—", pending: "—" },
     };
   }
 
-  const requestedPeriod = field(req.query, "periodo");
-  const rankingPeriod = PERIODO_VALIDO.test(requestedPeriod) ? requestedPeriod : "ultimo";
   const paginaNotificaciones = leerPagina(req.query.page);
-  const [donations, donors, trucks, pendingDeliveries, notifications, rankingPeriods, ranking] = await Promise.all([
+  const [donations, donors, trucks, pendingDeliveries, notifications] = await Promise.all([
     loadSection(
       () => donatrackService.getDonations(req),
       (value) => readArray(value, "donaciones"),
@@ -79,11 +73,6 @@ async function loadAdminPage(req) {
       }),
       leerPaginaNotificaciones,
     ),
-    loadSection(
-      () => donatrackService.getRankingPeriods(req),
-      (value) => readArray(value, "períodos de ranking"),
-    ),
-    loadSection(() => donatrackService.getDonorRanking(req, rankingPeriod)),
   ]);
 
   // Página del historial fuera de rango (por ejemplo, un link viejo): a la última válida.
@@ -97,10 +86,7 @@ async function loadAdminPage(req) {
   return {
     trucks: trucks.data ?? [],
     notifications: notifications.data?.contenido ?? [],
-    paginacionNotificaciones: notifications.data ? paginacionNotificaciones(notifications.data, rankingPeriod) : null,
-    ranking: ranking.data ?? null,
-    rankingPeriod,
-    rankingPeriods: rankingPeriods.data ?? [],
+    paginacionNotificaciones: notifications.data ? paginacionNotificaciones(notifications.data) : null,
     metrics: {
       donations: donations.error ? "—" : donations.data.length,
       donors: donors.error ? "—" : donors.data.length,
@@ -113,8 +99,6 @@ async function loadAdminPage(req) {
       trucks: trucks.error,
       deliveries: pendingDeliveries.error,
       notifications: notifications.error,
-      rankingPeriods: rankingPeriods.error,
-      ranking: ranking.error,
     },
   };
 }
@@ -124,7 +108,30 @@ router.get("/administracion", async (req, res) => {
   if (data.redirect) {
     return res.redirect(data.redirect);
   }
-  return res.render("admin", { title: "Administración", ...data });
+  return res.render("admin", { title: "Panel", ...data });
+});
+
+/** Ranking mensual de donantes de Incentivos, con selector de período. */
+async function loadRankingsPage(req) {
+  const requestedPeriod = field(req.query, "periodo");
+  const rankingPeriod = PERIODO_VALIDO.test(requestedPeriod) ? requestedPeriod : "ultimo";
+  const [rankingPeriods, ranking] = await Promise.all([
+    loadSection(
+      () => donatrackService.getRankingPeriods(req),
+      (value) => readArray(value, "períodos de ranking"),
+    ),
+    loadSection(() => donatrackService.getDonorRanking(req, rankingPeriod)),
+  ]);
+  return {
+    ranking: ranking.data ?? null,
+    rankingPeriod,
+    rankingPeriods: rankingPeriods.data ?? [],
+    errors: { rankingPeriods: rankingPeriods.error, ranking: ranking.error },
+  };
+}
+
+router.get("/admin/rankings", async (req, res) => {
+  res.render("admin/rankings", { title: "Rankings", ...(await loadRankingsPage(req)) });
 });
 
 export default router;

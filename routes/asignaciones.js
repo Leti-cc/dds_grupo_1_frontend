@@ -13,6 +13,7 @@ import {
   pasosLinea,
   resultadoDeError,
   TEXTO_YA_NO_EN_DEPOSITO,
+  paginarLista,
   textoCantidadDonaciones,
   vistaDonacion,
   vistaPaginacion,
@@ -138,14 +139,19 @@ router.get("/pendientes", async (req, res) => {
 router.get("/todas", async (req, res) => {
   const estado = leerEstado(req.query.estado);
   const subcategoriaId = leerId(req.query.subcategoriaId);
-  const urlActual = conParametros(URL_TODAS, { estado, subcategoriaId });
+  const urlFiltros = conParametros(URL_TODAS, { estado, subcategoriaId });
 
   const [lista, subcategorias] = await Promise.all([
     cargarSeccion(() => donaciones.listarDonaciones(req, { estado, subcategoriaId })),
     cargarSubcategorias(req, subcategoriaId),
   ]);
 
-  const filas = (lista.datos ?? []).map((donacion) => ({
+  // GET /api/donaciones devuelve todo: se pagina acá, igual que "Mis donaciones" del donante.
+  const todas = lista.datos ?? [];
+  const { pagina, totalPaginas, items } = paginarLista(todas, leerPagina(req.query.page), donaciones.TAMANIO_PAGINA);
+  const urlActual = conParametros(urlFiltros, { page: pagina > 1 ? pagina : null });
+
+  const filas = items.map((donacion) => ({
     ...vistaDonacion(donacion),
     hrefDetalle: conParametros(`${PREFIJO}${donacion.id}`, { volver: urlActual }),
     hrefAsignar: donacion.estado === "EN_DEPOSITO" ? conParametros(URL_PENDIENTES, { donacion: donacion.id }) : null,
@@ -159,7 +165,8 @@ router.get("/todas", async (req, res) => {
     errorLista: lista.noDisponible ? undefined : lista.error,
     listaCargada: Boolean(lista.datos),
     donaciones: filas,
-    totalTexto: textoCantidadDonaciones(filas.length),
+    totalTexto: textoCantidadDonaciones(todas.length),
+    paginacion: vistaPaginacion({ pagina: pagina - 1, totalPaginas }, urlFiltros),
     filtroActivo: Boolean(estado) || subcategoriaId != null,
     estados: opcionesEstado(ESTADOS_DONACION, estado),
     subcategorias: subcategorias.datos,

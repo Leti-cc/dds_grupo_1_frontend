@@ -1,10 +1,26 @@
 import { fechaCorta, fechaHora, fechaRelativa, formatoNumero, horaMinuto } from "./logistica-format.js";
 
+/**
+ * Estado del camión según su ruta: sin ruta está disponible; con una ruta planificada que todavía
+ * no salió del depósito está "Lista para salir"; con la ruta iniciada, "En ruta".
+ */
+const ESTADOS_CAMION = Object.freeze({
+  DISPONIBLE: { codigo: "DISPONIBLE", texto: "Disponible", clase: "tag-green" },
+  LISTA: { codigo: "LISTA", texto: "Lista para salir", clase: "tag-violet" },
+  EN_RUTA: { codigo: "EN_RUTA", texto: "En ruta", clase: "tag-blue" },
+});
+
+export function estadoCamion(camion) {
+  if (camion?.rutaActiva == null) return ESTADOS_CAMION.DISPONIBLE;
+  return camion.rutaActiva.fechaHoraInicio != null ? ESTADOS_CAMION.EN_RUTA : ESTADOS_CAMION.LISTA;
+}
+
 export function vistaCamion(camion, ahora = Date.now()) {
   return {
     ...camion,
     patenteUrl: encodeURIComponent(camion.patente),
-    enRuta: camion.rutaActiva != null,
+    conRuta: camion.rutaActiva != null,
+    estadoRuta: estadoCamion(camion),
     cargaTexto: formatoNumero(camion.capacidadCarga),
     volumenTexto: formatoNumero(camion.capacidadVolumen),
     alturaTexto: formatoNumero(camion.altura),
@@ -18,7 +34,7 @@ export function datosMapa(camiones, ahora = Date.now()) {
     patente: camion.patente,
     latitud: camion.latitud ?? null,
     longitud: camion.longitud ?? null,
-    enRuta: camion.rutaActiva != null,
+    estado: estadoCamion(camion).codigo,
     ultimaActualizacion: fechaRelativa(camion.ultimaActualizacionUbicacion, ahora),
   }));
 }

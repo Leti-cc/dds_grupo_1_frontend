@@ -2,23 +2,21 @@ import { ROLE_ALIASES, userHasRole } from "./auth.js";
 import { AUTH_DEV_BYPASS } from "../src/config.js";
 
 /**
- * Navegación principal. Los ítems sin `role` son públicos; los demás solo se muestran a la
- * sesión con ese rol (la ruta además está protegida en el servidor). Así una persona donante
- * no ve las pestañas de entidad ni de administración.
+ * Navegación principal. Cada ítem lista los roles que lo ven (la ruta además está protegida en
+ * el servidor). Sin sesión no hay pestañas: la landing ya tiene los accesos a seguimiento,
+ * registro e ingreso. Así una persona donante no ve las pestañas de entidad ni de administración.
  */
 const NAVIGATION = [
-  { path: "/", label: "Inicio" },
-  { path: "/galeria", label: "Fotos de entregas" },
-  { path: "/seguimiento", label: "Seguimiento" },
-  { path: "/donante", label: "Donante", role: "DONANTE" },
-  { path: "/entidad", label: "Entidad", role: "ENTIDAD" },
-  { path: "/entidad/donaciones", label: "Donaciones asignadas", role: "ENTIDAD" },
-  { path: "/administracion", label: "Administración", role: "ADMIN" },
-  { path: "/admin/donaciones/pendientes", activePrefix: "/admin/donaciones", label: "Donaciones", role: "ADMIN" },
-  { path: "/admin/logistica/camiones", activePrefix: "/admin/logistica", label: "Logística", role: "ADMIN" },
-  { path: "/admin/categorias", label: "Categorías", role: "ADMIN" },
-  // Ancla dentro de /administracion: no se marca activo para no duplicar "Administración".
-  { path: "/administracion?periodo=ultimo#ranking-titulo", activePrefix: null, label: "Rankings", role: "ADMIN" },
+  { path: "/seguimiento", label: "Seguimiento", roles: ["DONANTE", "ENTIDAD"] },
+  { path: "/donante", label: "Donante", roles: ["DONANTE"] },
+  { path: "/donante/donaciones", label: "Mis donaciones", roles: ["DONANTE"] },
+  { path: "/entidad", label: "Entidad", roles: ["ENTIDAD"] },
+  { path: "/entidad/donaciones", label: "Donaciones asignadas", roles: ["ENTIDAD"] },
+  { path: "/administracion", label: "Panel", roles: ["ADMIN"] },
+  { path: "/admin/donaciones/pendientes", activePrefix: "/admin/donaciones", label: "Donaciones", roles: ["ADMIN"] },
+  { path: "/admin/logistica/camiones", activePrefix: "/admin/logistica", label: "Logística", roles: ["ADMIN"] },
+  { path: "/admin/categorias", label: "Categorías", roles: ["ADMIN"] },
+  { path: "/admin/rankings", label: "Rankings", roles: ["ADMIN"] },
 ];
 
 function userLabel(user) {
@@ -36,7 +34,7 @@ function isActive(itemPath, requestPath) {
 }
 
 function canSee(item, user, bypass) {
-  return !item.role || bypass || userHasRole(user, ROLE_ALIASES[item.role]);
+  return bypass || item.roles.some((role) => userHasRole(user, ROLE_ALIASES[role]));
 }
 
 const prefixOf = (item) => (item.activePrefix === undefined ? item.path : item.activePrefix);

@@ -89,6 +89,21 @@ export function vistaPaginacion({ pagina = 0, totalPaginas = 0 } = {}, urlBase) 
   };
 }
 
+/**
+ * Pagina en el front una lista que el backend devuelve entera. paginaPedida empieza en 1 y se
+ * acota a la última página (un link viejo no deja la tabla vacía).
+ */
+export function paginarLista(lista, paginaPedida, tamanio) {
+  const items = Array.isArray(lista) ? lista : [];
+  const totalPaginas = Math.max(Math.ceil(items.length / tamanio), 1);
+  const pagina = Math.min(Math.max(Number(paginaPedida) || 1, 1), totalPaginas);
+  return {
+    pagina,
+    totalPaginas,
+    items: items.slice((pagina - 1) * tamanio, pagina * tamanio),
+  };
+}
+
 /* ---------- Donación ---------- */
 
 const UNIDADES = Object.freeze({ GRAMO: "g", KILOGRAMO: "kg", LITRO: "l" });

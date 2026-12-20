@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { armarRutasSimuladas, MAX_ENTREGAS_POR_LOTE } from "../src/lib/logistica-simulador.js";
+import {
+  armarRutasSimuladas,
+  LUGARES_DEMO,
+  lugarPorClave,
+  MAX_ENTREGAS_POR_LOTE,
+} from "../src/lib/logistica-simulador.js";
 
 const entrega = (n) => ({
   id: `e${n}`,
@@ -71,4 +76,22 @@ test("no modifica los datos de entrada", () => {
   const copia = structuredClone(entrada);
   armarRutasSimuladas(entrada, [camion("AAA111")]);
   assert.deepEqual(entrada, copia);
+});
+
+test("los lugares del simulador de ubicación están en CABA y tienen claves únicas", () => {
+  const claves = new Set(LUGARES_DEMO.map((lugar) => lugar.clave));
+  assert.equal(claves.size, LUGARES_DEMO.length);
+  for (const lugar of LUGARES_DEMO) {
+    assert.ok(lugar.latitud < -34.5 && lugar.latitud > -34.71, `${lugar.nombre}: latitud fuera de CABA`);
+    assert.ok(lugar.longitud < -58.33 && lugar.longitud > -58.54, `${lugar.nombre}: longitud fuera de CABA`);
+  }
+  assert.equal(LUGARES_DEMO[0].clave, "deposito");
+});
+
+test("lugarPorClave solo acepta lugares de la lista", () => {
+  assert.equal(lugarPorClave("obelisco").nombre, "Obelisco");
+  assert.equal(lugarPorClave("bombonera").latitud, -34.6356);
+  for (const invalida of ["", undefined, "luna", "__proto__", "constructor"]) {
+    assert.equal(lugarPorClave(invalida), null);
+  }
 });

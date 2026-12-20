@@ -39,23 +39,23 @@ export const donatrackService = {
   /** Historial paginado: devuelve { contenido, pagina, tamanio, totalElementos, totalPaginas }. page empieza en 0. */
   getNotifications: (req, { page = 0, size = 10 } = {}) =>
     apiRequest(req, "notificaciones", `/api/notificaciones${toQueryString({ page, size })}`),
-  getDonorProfile: (req, username) =>
+  getDonorProfile: (req, donanteId) =>
     apiRequest(
       req,
       "incentivos",
-      `/api/incentivos/donantes/${encodeURIComponent(username)}/perfil-analitico`,
+      `/api/incentivos/donantes/${encodeURIComponent(donanteId)}/perfil-analitico`,
     ),
-  getDonorMissions: (req, username) =>
+  getDonorMissions: (req, donanteId) =>
     apiRequest(
       req,
       "incentivos",
-      `/api/incentivos/donantes/${encodeURIComponent(username)}/misiones-progreso`,
+      `/api/incentivos/donantes/${encodeURIComponent(donanteId)}/misiones-progreso`,
     ),
-  getDonorBadges: (req, username) =>
+  getDonorBadges: (req, donanteId) =>
     apiRequest(
       req,
       "incentivos",
-      `/api/incentivos/donantes/${encodeURIComponent(username)}/vitrina`,
+      `/api/incentivos/donantes/${encodeURIComponent(donanteId)}/vitrina`,
     ),
   getRankingPeriods: (req) =>
     apiRequest(req, "incentivos", "/api/incentivos/rankings"),

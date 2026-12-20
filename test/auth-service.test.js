@@ -46,10 +46,35 @@ test("solo acepta proveedores de social login conocidos", async () => {
   assert.deepEqual(leerProveedoresSociales(undefined), []);
 });
 
-test("arma el nombre de usuario de Incentivos igual que Donaciones", async () => {
-  const { incentivosUsernameFor } = await import("../src/services/auth-service.js");
-  assert.equal(incentivosUsernameFor({ tipo: "HUMANA", nombre: "Ana", apellido: "Pérez" }), "Ana Pérez");
-  assert.equal(incentivosUsernameFor({ tipo: "JURIDICA", razonSocial: "Arcos Plateados S.A." }), "Arcos Plateados S.A.");
-  assert.equal(incentivosUsernameFor({ tipo: "HUMANA" }), undefined);
-  assert.equal(incentivosUsernameFor(null), undefined);
+test("el registro vuelve al paso donde está el error", async () => {
+  const { pasoConError } = await import("../routes/auth.js");
+  const valores = {
+    razonSocial: "Comedor Norte",
+    tipoEntidad: "COMEDOR",
+    cuit: "30-12345678-9",
+    direccion: "Av. Siempre Viva 123",
+    email: "contacto@comedor.org",
+    representanteNombre: "Ana",
+    representanteApellido: "Pérez",
+  };
+  assert.equal(pasoConError(valores, "secreta123", "secreta123"), null);
+  assert.equal(pasoConError(valores, "secreta123", "otra-cosa"), 2);
+  assert.equal(pasoConError({ ...valores, cuit: "123" }, "secreta123", "secreta123"), 1);
+  assert.equal(pasoConError({ ...valores, representanteApellido: "" }, "secreta123", "secreta123"), 3);
+});
+
+test("el registro muestra la causa real del error", async () => {
+  const { mensajeErrorRegistro } = await import("../routes/auth.js");
+  const { RegistrationError } = await import("../src/services/auth-service.js");
+  const { ApiError } = await import("../src/services/api-client.js");
+  assert.equal(
+    mensajeErrorRegistro(new RegistrationError("Ya existe una cuenta con ese correo electrónico.")),
+    "Ya existe una cuenta con ese correo electrónico.",
+  );
+  assert.equal(
+    mensajeErrorRegistro(new ApiError("Bad Request", { status: 400, data: { codigo: "X", mensaje: "El CUIT ya está registrado." } })),
+    "El CUIT ya está registrado.",
+  );
+  assert.match(mensajeErrorRegistro(new ApiError("fetch failed", { status: 0 })), /no está disponible/);
+  assert.equal(mensajeErrorRegistro(new Error("boom")), "No pudimos registrar la entidad. Intentá nuevamente.");
 });

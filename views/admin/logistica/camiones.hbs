@@ -37,7 +37,7 @@
             <td role="cell" data-label="Capacidad de carga (kg)">{{cargaTexto}}</td>
             <td role="cell" data-label="Volumen (m³)">{{volumenTexto}}</td>
             <td role="cell" data-label="Altura (m)">{{alturaTexto}}</td>
-            <td role="cell" data-label="Estado">{{#if enRuta}}<span class="tag tag-blue">En ruta</span>{{else}}<span class="tag tag-green">Disponible</span>{{/if}}</td>
+            <td role="cell" data-label="Estado"><span class="tag {{estadoRuta.clase}}">{{estadoRuta.texto}}</span></td>
             <td role="cell" data-label="Última ubicación">{{ultimaUbicacion}}</td>
             <td role="cell" data-label="Acciones">
               <div class="table-actions">
@@ -57,8 +57,8 @@
 
   {{#each camiones}}
   <dialog class="dialog" id="baja-{{@index}}" aria-labelledby="baja-titulo-{{@index}}" aria-describedby="baja-texto-{{@index}}">
-    {{#if enRuta}}
-    <h2 id="baja-titulo-{{@index}}">Dar de baja en trayecto</h2>
+    {{#if conRuta}}
+    <h2 id="baja-titulo-{{@index}}">Dar de baja con ruta asignada</h2>
     <p id="baja-texto-{{@index}}">El camión {{patente}} tiene una ruta activa. Las entregas que lleva en camino quedan como <strong>no recibidas</strong> con este motivo y se avisa a la entidad, al donante y a la administración. Las que todavía no salieron vuelven a quedar pendientes para la próxima planificación.</p>
     <form class="form-stack" id="baja-form-{{@index}}" method="post" action="/admin/logistica/camiones/{{patenteUrl}}/baja">
       <label class="field"><span>Motivo</span>

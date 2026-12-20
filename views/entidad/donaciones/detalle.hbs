@@ -9,6 +9,7 @@
   {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
 
   {{#if donacion}}
+  {{#if donacion.enTraslado}}{{> seguimiento-en-camino id=donacion.id}}{{/if}}
   <div class="detalle-donacion">
     <section class="surface-card" aria-labelledby="datos-titulo">
       <h2 class="visually-hidden" id="datos-titulo">Datos de la donación</h2>

@@ -211,3 +211,15 @@ test("resultadoDeError decide el toast y el destino según el codigo del backend
   assert.deepEqual(resultadoDeError({ status: 0, mensajeUsuario: "No disponible" }, destinos), { toast: "No disponible", destino: "/lista?donacion=1" });
   assert.equal(resultadoDeError(new TypeError("x"), destinos).toast, "No se pudo completar la acción.");
 });
+
+test("paginarLista corta la página pedida y la acota a la última", async () => {
+  const { paginarLista } = await import("../src/lib/asignaciones-vista.js");
+  const lista = Array.from({ length: 45 }, (_, i) => i + 1);
+  assert.deepEqual(paginarLista(lista, 1, 20).items, lista.slice(0, 20));
+  const ultima = paginarLista(lista, 3, 20);
+  assert.equal(ultima.totalPaginas, 3);
+  assert.deepEqual(ultima.items, [41, 42, 43, 44, 45]);
+  assert.equal(paginarLista(lista, 99, 20).pagina, 3);
+  assert.equal(paginarLista(lista, "abc", 20).pagina, 1);
+  assert.deepEqual(paginarLista([], 1, 20), { pagina: 1, totalPaginas: 1, items: [] });
+});

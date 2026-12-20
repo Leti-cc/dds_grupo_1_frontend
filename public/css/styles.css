@@ -3013,3 +3013,85 @@ td small {
   .topbar .main-nav { order: 3; width: 100%; flex-wrap: wrap; justify-content: center; }
   .topbar-actions { margin-left: auto; }
 }
+
+/* ---------- Camión con ruta planificada que todavía no salió ---------- */
+.mapa-marker-lista .mapa-glifo {
+  background: var(--violet);
+  border-radius: 50% 50% var(--radius-sm) var(--radius-sm);
+}
+
+/* ---------- Simulador de ubicación (solo con ENABLE_DEMO_TOOLS) ---------- */
+.mapa-simulador {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--outline);
+}
+
+.mapa-simulador form {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------- Seguimiento público ---------- */
+.seguimiento-mapa {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.seguimiento-mapa-canvas {
+  width: 100%;
+  height: 360px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline);
+}
+
+.seguimiento-en-camino {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--violet);
+}
+
+.seguimiento-en-camino h2 {
+  margin: 4px 0;
+}
+
+/* ---------- Login en dos paneles (donante / entidad) ---------- */
+.login-paneles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.login-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.login-panel h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.login-panel .auth-social {
+  display: grid;
+  gap: 8px;
+}
+
+.login-admin {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.login-admin a {
+  color: var(--muted);
+}

@@ -58,6 +58,7 @@
         </tbody>
       </table>
     </div>
+    {{> paginacion paginacion=paginacion}}
     {{else if listaCargada}}
       {{#if filtroActivo}}
       <div class="empty-state compact"><strong>Ninguna donación coincide con los filtros.</strong><a class="text-link" href="{{urlQuitarFiltro}}" data-quitar-filtro>Quitar filtros</a></div>

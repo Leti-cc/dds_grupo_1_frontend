@@ -5,7 +5,17 @@ if (form) {
   const previous = form.querySelector('[data-register-prev]');
   const next = form.querySelector('[data-register-next]');
   const submit = form.querySelector('[data-register-submit]');
+  const password = form.querySelector('[name="password"]');
+  const passwordConfirmation = form.querySelector('[name="passwordConfirmation"]');
   let current = 1;
+
+  // "Repetir contraseña" se valida en el paso 2, no recién al enviar el formulario.
+  function checkPasswords() {
+    const mismatch = passwordConfirmation.value !== '' && passwordConfirmation.value !== password.value;
+    passwordConfirmation.setCustomValidity(mismatch ? 'Las contraseñas no coinciden.' : '');
+  }
+  password.addEventListener('input', checkPasswords);
+  passwordConfirmation.addEventListener('input', checkPasswords);
 
   function showStep(step) {
     current = step;
@@ -24,6 +34,7 @@ if (form) {
   }
 
   function validateStep(step) {
+    if (step === 2) checkPasswords();
     const panel = panels[step - 1];
     const invalid = [...panel.querySelectorAll('input, select')].find((input) => !input.checkValidity());
     if (!invalid) return true;
@@ -56,5 +67,7 @@ if (form) {
       if (!validateStep(step)) { event.preventDefault(); return; }
     }
   });
-  showStep(1);
+  // Si el servidor rechazó el registro, se vuelve al paso donde está el problema.
+  const initialStep = Number(form.dataset.initialStep);
+  showStep(initialStep >= 1 && initialStep <= panels.length ? initialStep : 1);
 }

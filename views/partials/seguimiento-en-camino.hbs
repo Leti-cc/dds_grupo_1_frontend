@@ -1,0 +1,9 @@
+{{!-- Aviso de donación en camino con el número de seguimiento. Recibe id (número de donación). Lo usan los detalles del donante y de la entidad. --}}
+<section class="surface-card seguimiento-en-camino" aria-labelledby="en-camino-titulo">
+  <div>
+    <p class="eyebrow">En camino</p>
+    <h2 id="en-camino-titulo">Número de seguimiento: #{{id}}</h2>
+    <p class="muted">Con este número cualquiera puede ver dónde está el camión, sin iniciar sesión.</p>
+  </div>
+  <a class="button button-primary" href="/seguimiento?id={{id}}">Ver el camión en el mapa</a>
+</section>

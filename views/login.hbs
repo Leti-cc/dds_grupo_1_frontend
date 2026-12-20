@@ -6,22 +6,35 @@
   </aside>
   <section class="auth-form-pane" aria-labelledby="login-title">
     <div class="auth-form-content">
+      <a class="text-link" href="/">← Volver al inicio</a>
       <h1 id="login-title">Iniciar sesión</h1>
-      <p class="auth-subtitle">Accedé de forma segura con tu cuenta de DonaTrack</p>
+      <p class="auth-subtitle">Elegí cómo querés ingresar a DonaTrack</p>
       {{#if authError}}<p class="notice notice-error" role="alert">{{authError}}</p>{{/if}}
       {{#if ssoLogoutUrl}}<p><a href="{{ssoLogoutUrl}}">Cerrar la sesión e ingresar con otra cuenta</a></p>{{/if}}
-      <div class="form-stack">
-        <a class="button button-primary button-wide" href="/auth/start">Continuar al ingreso seguro</a>
+
+      <div class="login-paneles">
+        <section class="surface-card login-panel" aria-labelledby="login-donante">
+          <h2 id="login-donante">Persona donante</h2>
+          <p class="muted">Seguí tus donaciones, tus misiones y tus insignias.</p>
+          {{#if socialProviders.length}}
+          <div class="auth-social">
+            {{#each socialProviders}}
+              <a class="button button-outline button-wide" href="/auth/start?provider={{alias}}">Continuar con {{name}}</a>
+            {{/each}}
+          </div>
+          {{/if}}
+          <a class="button button-primary button-wide" href="/auth/start">Ingresar con usuario y contraseña</a>
+        </section>
+
+        <section class="surface-card login-panel" aria-labelledby="login-entidad">
+          <h2 id="login-entidad">Entidad beneficiaria</h2>
+          <p class="muted">Gestioná las necesidades y confirmá las donaciones que recibís.</p>
+          <a class="button button-primary button-wide" href="/auth/start">Ingresar</a>
+          <p class="auth-register-prompt">¿Tu organización todavía no tiene cuenta? <a href="/registro">Registrala acá</a></p>
+        </section>
       </div>
-      {{#if socialProviders.length}}
-        <p class="auth-divider">o ingresá como donante con</p>
-        <div class="auth-social">
-          {{#each socialProviders}}
-            <a class="button button-outline" href="/auth/start?provider={{alias}}">Continuar con {{name}}</a>
-          {{/each}}
-        </div>
-      {{/if}}
-      <p class="auth-register-prompt">¿No tenés cuenta? <a href="/registro">Registrá tu organización</a></p>
+
+      <p class="login-admin"><a href="/auth/start">¿Sos administrador? Ingresá acá</a></p>
     </div>
   </section>
   <footer class="auth-footer"><span>© 2026 DonaTrack</span><nav aria-label="Información"><a href="/legal">Términos y condiciones</a><a href="/legal">Política de privacidad</a><a href="/legal">Ayuda</a></nav></footer>

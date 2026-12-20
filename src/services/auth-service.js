@@ -137,16 +137,6 @@ async function deleteKeycloakUser(token, userId) {
   }
 }
 
-/**
- * Nombre con el que el Servicio de Incentivos registra al donante. Donaciones lo arma igual
- * (DestinatarioResolver.nombreUsuarioDe): "Nombre Apellido" o la razón social.
- */
-export function incentivosUsernameFor(donor) {
-  if (!donor) return undefined;
-  if (donor.tipo === "JURIDICA") return donor.razonSocial || undefined;
-  const nombre = `${donor.nombre ?? ""} ${donor.apellido ?? ""}`.trim();
-  return nombre || undefined;
-}
 
 export function userFromClaims(claims) {
   const roles = Array.isArray(claims?.roles) ? claims.roles : [];
