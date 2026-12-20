@@ -8,6 +8,15 @@
   {{#if servicioNoDisponible}}{{> logistica-no-disponible url="/admin/logistica/entregas"}}{{/if}}
   {{#if (eq flash.form "planificacion")}}<p class="notice notice-info" role="status">{{flash.message}}</p>{{/if}}
 
+  {{#if demoTools}}
+  <section class="notice-demo banner-accion" aria-label="Herramienta de demostración">
+    <div><strong>Herramienta de demostración</strong><p>Reemplaza al optimizador externo, que no existe en este entorno: reparte las entregas pendientes entre los camiones disponibles.</p></div>
+    <form id="simular-form" method="post" action="/admin/logistica/entregas/simular">
+      <button class="button button-outline" type="submit" data-busy-text="Simulando…">Simular respuesta del optimizador</button>
+    </form>
+  </section>
+  {{/if}}
+
   <section class="surface-card section-block" aria-labelledby="pendientes-titulo">
     <div class="section-heading">
       <div><h2 id="pendientes-titulo">Entregas pendientes</h2>{{#if entregasCargadas}}<p class="contador">{{contadorPendientes}}</p>{{/if}}</div>

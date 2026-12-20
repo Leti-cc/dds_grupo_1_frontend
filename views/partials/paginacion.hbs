@@ -13,11 +13,11 @@
   <span class="button button-outline button-small" aria-disabled="true">Siguiente ›</span>
   {{/if}}
   {{#with paginacion.saltar}}
-  <form class="paginacion-saltar" method="get" action="{{accion}}">
+  <form class="paginacion-saltar" method="get" action="{{accion}}" data-errores-solo-arriba>
     {{#each ocultos}}<input type="hidden" name="{{nombre}}" value="{{valor}}">{{/each}}
     <input type="hidden" name="ir" value="{{parametro}}">
     <label><span>Ir a la página</span>
-      <input name="{{parametro}}" type="number" min="1" max="{{total}}" inputmode="numeric" required placeholder="{{actual}}"></label>
+      <input name="{{parametro}}" type="number" min="1" max="{{total}}" step="1" inputmode="numeric" pattern="[0-9]*" data-solo-digitos required placeholder="{{actual}}"></label>
     <button class="button button-outline button-small" type="submit">Ir</button>
   </form>
   {{/with}}

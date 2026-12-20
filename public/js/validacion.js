@@ -3,6 +3,8 @@
 // (el mismo bloque que arma el servidor en views/partials/ingreso-errores.hbs).
 // Reemplaza los globos nativos del navegador ("Completa este campo", "Please select one or more files").
 // Un formulario con data-validacion-nativa queda con la validación del navegador.
+// Un formulario con data-errores-solo-arriba (los "Ir a la página" de los paginados, que son una sola
+// fila) marca el campo en rojo y muestra el mensaje solo en el aviso, sin repetirlo al lado del campo.
 
 import { mensajeDeError } from "./validacion-mensajes.js";
 
@@ -77,9 +79,14 @@ function limpiarCampo(campo) {
   });
 }
 
-function marcarCampo(campo, mensaje) {
+function marcarCampo(campo, mensaje, { conMensaje = true } = {}) {
   const id = asegurarId(campo);
   limpiarCampo(campo);
+  if (!conMensaje) {
+    contenedorDe(campo)?.classList.add("tiene-error");
+    campo.setAttribute("aria-invalid", "true");
+    return;
+  }
   const error = document.createElement(campo.closest("label") ? "span" : "p");
   error.className = "field-error";
   error.id = `${id}-error`;
@@ -143,11 +150,13 @@ export function validarCampos(contenedor, { form, incluirOcultos = false } = {})
   );
   // Los errores que puso el navegador en un intento anterior se recalculan.
   campos.forEach((campo) => {
-    if (campo.id && document.getElementById(`${campo.id}-error`)?.hasAttribute(ATRIBUTO_CLIENTE)) {
+    const errorPrevio = campo.id ? document.getElementById(`${campo.id}-error`) : null;
+    if (errorPrevio?.hasAttribute(ATRIBUTO_CLIENTE) || (!errorPrevio && campo.getAttribute("aria-invalid") === "true")) {
       limpiarCampo(campo);
     }
   });
 
+  const conMensaje = !formulario?.hasAttribute("data-errores-solo-arriba");
   const errores = [];
   const radiosVistos = new Set();
   for (const campo of campos) {
@@ -157,7 +166,7 @@ export function validarCampos(contenedor, { form, incluirOcultos = false } = {})
       radiosVistos.add(campo.name);
     }
     const mensaje = mensajePara(campo);
-    marcarCampo(campo, mensaje);
+    marcarCampo(campo, mensaje, { conMensaje });
     errores.push({ id: campo.id, mensaje });
   }
   if (formulario) mostrarResumen(formulario, errores, { enfocar: true });
@@ -227,6 +236,32 @@ document.addEventListener("click", (evento) => {
   evento.preventDefault();
   campo.scrollIntoView({ block: "center" });
   campo.focus({ preventScroll: true });
+});
+
+// Campos con data-solo-digitos (los "Ir a la página"): no dejan escribir ni pegar nada que no sea un
+// dígito. Un input type="number" acepta "e", "+", "-", "." y "," porque son parte de un número válido.
+const SOLO_DIGITOS = "input[data-solo-digitos]";
+document.addEventListener("keydown", (evento) => {
+  if (!evento.target.matches?.(SOLO_DIGITOS)) return;
+  if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.key.length !== 1) return;
+  if (!/\d/.test(evento.key)) evento.preventDefault();
+});
+document.addEventListener("beforeinput", (evento) => {
+  if (!evento.target.matches?.(SOLO_DIGITOS)) return;
+  if (evento.data && /\D/.test(evento.data)) evento.preventDefault();
+});
+document.addEventListener("paste", (evento) => {
+  const campo = evento.target;
+  if (!campo.matches?.(SOLO_DIGITOS)) return;
+  const texto = evento.clipboardData?.getData("text") ?? "";
+  if (/\D/.test(texto.trim())) {
+    evento.preventDefault();
+    const digitos = texto.replace(/\D/g, "");
+    if (digitos) {
+      campo.value = digitos;
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
 });
 
 prepararFormularios();

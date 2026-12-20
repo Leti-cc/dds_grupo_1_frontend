@@ -1,6 +1,13 @@
 import { Router } from "express";
 import { ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
-import { leerId } from "../src/lib/asignaciones-validacion.js";
+import { leerId, leerPagina } from "../src/lib/asignaciones-validacion.js";
+import {
+  conParametros,
+  resolverPaginaPedida,
+  textoCantidadDonaciones,
+  urlPaginaCorregida,
+  vistaPaginacion,
+} from "../src/lib/asignaciones-vista.js";
 import { filtrarDonaciones } from "../src/lib/donante-filtros.js";
 import {
   leerCodigoSeguimiento,
@@ -82,6 +89,35 @@ async function cargarMisDonaciones(req, donanteId) {
   }
 }
 
+/** "Tus donaciones en curso" en Seguimiento: de a 5, para que el buscador siga a la vista. */
+export const SEGUIMIENTO_POR_PAGINA = 5;
+const PARAMETRO_PAGINA_SEGUIMIENTO = "pagina";
+const ANCLA_MIS_SEGUIMIENTOS = "#mis-seguimientos-titulo";
+
+/**
+ * Página pedida de las donaciones en curso. Si no existe devuelve { corregida } para redirigir
+ * (con un aviso si la escribió la persona en "Ir a la página"). El código consultado se conserva
+ * en los links del paginado, y la página actual, en los links "Seguir".
+ */
+export function paginarMisSeguimientos(query, lista, codigo) {
+  const totalPaginas = Math.max(Math.ceil(lista.length / SEGUIMIENTO_POR_PAGINA), 1);
+  const corregida = resolverPaginaPedida(query, totalPaginas, PARAMETRO_PAGINA_SEGUIMIENTO);
+  if (corregida) return { corregida };
+  const pagina = Math.min(leerPagina(query?.[PARAMETRO_PAGINA_SEGUIMIENTO]), totalPaginas);
+  const paginaEnUrl = pagina > 1 ? pagina : null;
+  return {
+    misDonaciones: lista
+      .slice((pagina - 1) * SEGUIMIENTO_POR_PAGINA, pagina * SEGUIMIENTO_POR_PAGINA)
+      .map((item) => ({ ...item, href: conParametros(item.href, { [PARAMETRO_PAGINA_SEGUIMIENTO]: paginaEnUrl }) })),
+    totalMisDonaciones: lista.length > SEGUIMIENTO_POR_PAGINA ? textoCantidadDonaciones(lista.length) : null,
+    paginacionMisDonaciones: vistaPaginacion(
+      { pagina: pagina - 1, totalPaginas },
+      conParametros("/seguimiento", { codigo: codigo || null }),
+      { parametro: PARAMETRO_PAGINA_SEGUIMIENTO, ancla: ANCLA_MIS_SEGUIMIENTOS },
+    ),
+  };
+}
+
 /**
  * Seguimiento por código: el estado sale de Donaciones (es la fuente de verdad) y el camión y el
  * historial con fechas, de la entrega en Logística (que la conoce por el id de la donación). Si
@@ -94,9 +130,15 @@ async function loadTrackingPage(req) {
   const entrada = leerCodigoSeguimiento(req.query.codigo ?? req.query.id);
   const donanteId = donanteConSesion(req);
   const mias = donanteId ? await cargarMisDonaciones(req, donanteId) : null;
+  const paginado = paginarMisSeguimientos(
+    req.query,
+    mias?.donaciones ? vistaMisDonacionesSeguimiento(mias.donaciones) : [],
+    entrada.codigo,
+  );
+  if (paginado.corregida) return { corregida: paginado.corregida };
   const base = {
     esDonante: Boolean(donanteId),
-    misDonaciones: mias?.donaciones ? vistaMisDonacionesSeguimiento(mias.donaciones) : [],
+    ...paginado,
     errorMisDonaciones: mias?.error,
   };
 
@@ -176,7 +218,11 @@ router.get("/inicio", (req, res) => res.redirect(301, "/"));
 
 router.get("/seguimiento", async (req, res) => {
   const datos = await loadTrackingPage(req);
-  res.render("tracking", {
+  if (datos.corregida) {
+    if (datos.corregida.error) req.flash({ type: "error", toast: datos.corregida.error });
+    return res.redirect(urlPaginaCorregida(req.originalUrl, PARAMETRO_PAGINA_SEGUIMIENTO, datos.corregida.pagina, ANCLA_MIS_SEGUIMIENTOS));
+  }
+  return res.render("tracking", {
     title: "Seguimiento",
     publicPage: true,
     leaflet: Boolean(datos.seguimiento?.mapa),

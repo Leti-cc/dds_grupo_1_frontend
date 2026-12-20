@@ -154,8 +154,8 @@ servicio de autenticación, usar `AUTH_DEV_BYPASS=true`: con el bypass, la vista
 la entidad acepta `?entidadId=4` en la URL (sin el bypass, el id sale solo de la
 sesión y la entidad no puede ver donaciones de otra).
 
-El ranking se calcula de noche (03:00). Para no esperar, **Pendientes de asignación** tiene el botón
-**Calcular sugerencias ahora**, que llama a `POST /api/asignaciones/ejecuciones`.
+El ranking lo calcula solo el backend cada 30 segundos (`donaciones.asignacion.cron`): una donación
+nueva aparece con su sugerencia al recargar **Pendientes de asignación**.
 
 Limitaciones actuales, documentadas en `docs/coordinacion-flujo-5.md`:
 
@@ -166,7 +166,7 @@ Limitaciones actuales, documentadas en `docs/coordinacion-flujo-5.md`:
 
 Preparación: `servicio-donaciones` levantado (rama `Franco/Asignacion`), con donaciones en depósito y entidades con necesidades activas.
 
-1. En **Donaciones → Pendientes de asignación**, tocar **Calcular sugerencias ahora**.
+1. Esperar unos segundos a que el backend calcule las sugerencias (corre cada 30 segundos).
 2. Ir a **Donaciones → Pendientes de asignación**, tocar **Ver ranking** en una donación y **Asignar** a una entidad del ranking. Confirmar en el diálogo.
 3. En **Todas las donaciones**, filtrar por "Asignada" y ver la donación con su entidad.
 4. En **Logística → Entregas y rutas**, ver la entrega nueva que generó la asignación.

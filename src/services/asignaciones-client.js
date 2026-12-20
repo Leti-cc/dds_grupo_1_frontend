@@ -94,19 +94,6 @@ export function marcarVencida(req, donacionId) {
   );
 }
 
-/**
- * Calcula a demanda las sugerencias de asignación de todas las donaciones en depósito (el
- * backend las calcula solo de noche). Devuelve { donacionesProcesadas }.
- */
-export function calcularRankings(req) {
-  return llamar(
-    req,
-    "/api/asignaciones/ejecuciones",
-    { method: "POST" },
-    "No se pudieron calcular las sugerencias. Probá de nuevo en unos minutos.",
-  );
-}
-
 /* ---------- Donaciones ---------- */
 
 /**

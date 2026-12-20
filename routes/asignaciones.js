@@ -145,27 +145,6 @@ router.get("/pendientes", async (req, res) => {
   });
 });
 
-/**
- * Calcula ahora las sugerencias de asignación (el backend las calcula solo a las 03:00). Sirve
- * para no esperar a la noche cuando entra una donación nueva o para probar el flujo.
- */
-router.post("/pendientes/calcular", async (req, res) => {
-  const volver = urlVolverSegura(req.body?.volver, URL_PENDIENTES, URL_PENDIENTES);
-  try {
-    const resultado = await donaciones.calcularRankings(req);
-    const cantidad = Number(resultado?.donacionesProcesadas ?? 0);
-    req.flash({
-      type: "success",
-      toast: cantidad === 1
-        ? "Se calcularon las sugerencias de 1 donación."
-        : `Se calcularon las sugerencias de ${cantidad} donaciones.`,
-    });
-  } catch (error) {
-    req.flash({ type: "error", toast: mensajeDe(error, "No se pudieron calcular las sugerencias.") });
-  }
-  return res.redirect(volver);
-});
-
 /* ---------- Todas las donaciones: consulta de solo lectura (F2) ---------- */
 
 router.get("/todas", async (req, res) => {

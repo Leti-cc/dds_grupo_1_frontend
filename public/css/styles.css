@@ -1990,16 +1990,6 @@ td small {
   gap: 12px;
 }
 
-/* Asignación: "Calcular sugerencias ahora" arriba de la cola de pendientes. */
-.calcular-sugerencias {
-  margin-bottom: 16px;
-}
-
-.calcular-sugerencias p {
-  margin: 0;
-  color: var(--muted);
-}
-
 .notice-demo {
   padding: 14px 16px;
   margin: 14px 0;
@@ -2689,6 +2679,28 @@ form > .resumen-errores {
   border: 1px solid var(--outline);
   border-radius: 8px;
   font: inherit;
+}
+
+/* Página inválida: el campo en rojo y un solo aviso, a la izquierda (sin repetir el mensaje al lado). */
+.paginacion-saltar input[aria-invalid="true"] {
+  border-color: var(--red);
+  outline-color: rgb(220 38 38 / 16%);
+}
+
+.paginacion-saltar > .resumen-errores {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .paginacion-saltar {
+    flex-wrap: wrap;
+  }
+
+  .paginacion-saltar > .resumen-errores {
+    flex-basis: 100%;
+  }
 }
 
 .detalle-donacion {

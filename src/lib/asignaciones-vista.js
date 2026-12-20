@@ -202,7 +202,7 @@ export function vistaDonacion(donacion, hoy = new Date()) {
 /* ---------- Cola de pendientes y ranking ---------- */
 
 export const AYUDA_PENDIENTE =
-  "Entró después del último cálculo. Usá \"Calcular sugerencias ahora\" o esperá al cálculo de esta noche.";
+  "Entró después del último cálculo. Las sugerencias se calculan solas cada 30 segundos: recargá la página en un momento.";
 
 function chipRanking(ranking) {
   if (ranking?.estado !== "CALCULADO") {

@@ -5,12 +5,6 @@
 
   {{> donaciones-tabs}}
 
-  <form class="surface-card banner-accion calcular-sugerencias" method="post" action="/admin/donaciones/pendientes/calcular">
-    <input type="hidden" name="volver" value="{{urlReintento}}">
-    <p>Las sugerencias se calculan solas cada noche. Si entró una donación nueva, calculalas ahora para no esperar.</p>
-    <button class="button button-primary" type="submit" data-busy-text="Calculando…">Calcular sugerencias ahora</button>
-  </form>
-
   {{#if servicioNoDisponible}}{{> asignaciones-no-disponible url=urlReintento}}{{/if}}
   {{#if errorLista}}<p class="notice notice-error" role="alert">{{errorLista}}</p>{{/if}}
 

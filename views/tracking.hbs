@@ -4,7 +4,7 @@
 </section>
 {{#if esDonante}}
 <section class="surface-card section-block" aria-labelledby="mis-seguimientos-titulo">
-  <div class="section-heading"><h2 id="mis-seguimientos-titulo">Tus donaciones en curso</h2><a class="text-link" href="/donante/donaciones">Ver todas mis donaciones →</a></div>
+  <div class="section-heading"><div><h2 id="mis-seguimientos-titulo">Tus donaciones en curso</h2>{{#if totalMisDonaciones}}<p class="contador">{{totalMisDonaciones}}</p>{{/if}}</div><a class="text-link" href="/donante/donaciones">Ver todas mis donaciones →</a></div>
   {{#if errorMisDonaciones}}<p class="notice notice-error">{{errorMisDonaciones}}</p>
   {{else if misDonaciones.length}}
   <ul class="data-list">
@@ -12,6 +12,7 @@
     <li><div><strong>{{descripcion}}</strong><small>Ingresó el {{fechaIngreso}} · Código {{codigo}}</small></div><span class="data-list-acciones"><span class="tag {{estado.clase}}">{{estado.texto}}</span><a class="button button-outline button-small" href="{{href}}" aria-label="Seguir la donación con código {{codigo}}">Seguir</a></span></li>
     {{/each}}
   </ul>
+  {{> paginacion paginacion=paginacionMisDonaciones}}
   {{else}}<div class="empty-state compact">No tenés donaciones en curso para seguir.</div>{{/if}}
 </section>
 {{/if}}
