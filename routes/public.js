@@ -12,13 +12,33 @@ import {
   vistaUbicacion,
 } from "../src/lib/seguimiento.js";
 import { ApiError } from "../src/services/api-client.js";
-import { listarDonaciones, obtenerSeguimiento } from "../src/services/asignaciones-client.js";
+import { listarDonaciones, obtenerEstadisticasPublicas, obtenerSeguimiento } from "../src/services/asignaciones-client.js";
 import * as logistica from "../src/services/logistica-client.js";
 
 const router = Router();
 
+/** Promedio supuesto de personas a las que llega una donación (para estimar "Personas alcanzadas"). */
+export const PERSONAS_POR_DONACION = 15;
+
+/**
+ * Indicadores de la landing: donaciones y entidades salen de Donaciones (null si no respondió);
+ * personas alcanzadas es una estimación (donaciones × PERSONAS_POR_DONACION); alimentos y ropa
+ * siguen siendo de ejemplo.
+ */
+export function statsDeLaLanding(ejemplo, reales) {
+  const numero = (valor) => (Number.isFinite(valor) ? valor : null);
+  const donaciones = numero(reales?.donacionesRealizadas);
+  return {
+    ...ejemplo,
+    donations: donaciones,
+    entities: numero(reales?.entidadesBeneficiadas),
+    people: donaciones === null ? null : donaciones * PERSONAS_POR_DONACION,
+  };
+}
+
 const visitorData = {
-  stats: { donations: 128, entities: 18, people: 6340, food: 24800, clothes: 1250 },
+  // donations, entities y people se calculan en /inicio/datos.
+  stats: { donations: null, entities: null, people: null, food: 24800, clothes: 1250 },
   deliveries: [
     { id: "demo-1", name: "Comedor Esperanza", description: "Alimentos no perecederos", date: "2026-05-12T15:00:00", displayDate: "12/05/2026", quantity: 24, donor: "Ana Pérez", photo: "/images/visitante/donacion2.jpeg", type: "food", lat: -34.5895, lng: -58.3997 },
     { id: "demo-2", name: "Hogar Los Peques", description: "Ropa de abrigo", date: "2026-05-10T11:30:00", displayDate: "10/05/2026", quantity: 32, donor: "Red de donantes", photo: "/images/visitante/donacion4.jpeg", type: "clothes", lat: -34.6083, lng: -58.4216 },
@@ -112,8 +132,18 @@ router.get("/", async (req, res) => {
   res.render("public", { title: "Inicio", leaflet: true, publicPage: true });
 });
 
+/**
+ * Datos de la landing. "Donaciones realizadas" y "Entidades beneficiadas" son reales (últimos 30
+ * días, de servicio-donaciones); el resto de los indicadores y las entregas del mapa siguen
+ * siendo de ejemplo. Si Donaciones no responde, esos dos quedan en null ("Sin datos") en vez de
+ * mostrar un número inventado.
+ */
 router.get("/inicio/datos", async (req, res) => {
-  res.json(visitorData);
+  const reales = await obtenerEstadisticasPublicas(solicitudPublica(req)).catch((error) => {
+    if (!(error instanceof ApiError)) console.error("[inicio] Error inesperado:", error);
+    return null;
+  });
+  res.json({ ...visitorData, stats: statsDeLaLanding(visitorData.stats, reales) });
 });
 
 router.get("/galeria", async (req, res) => {

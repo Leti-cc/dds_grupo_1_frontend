@@ -109,6 +109,14 @@ export function calcularRankings(req) {
 
 /* ---------- Donaciones ---------- */
 
+/**
+ * Totales de los últimos 30 días para la landing (público, sin sesión):
+ * { dias, donacionesRealizadas, entidadesBeneficiadas }.
+ */
+export function obtenerEstadisticasPublicas(req) {
+  return llamar(req, "/api/estadisticas/publicas", {}, "No se pudieron cargar las estadísticas.");
+}
+
 /** Seguimiento público por código: no necesita sesión y no trae datos de la persona donante. */
 export function obtenerSeguimiento(req, codigo) {
   return llamar(
