@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
 import { leerId } from "../src/lib/asignaciones-validacion.js";
-import { vistaDonacion } from "../src/lib/asignaciones-vista.js";
+import { urlPaginaCorregida, vistaDonacion } from "../src/lib/asignaciones-vista.js";
+import {
+  ANCLA_NECESIDADES,
+  PARAMETRO_PAGINA_NECESIDADES,
+  urlVueltaNecesidades,
+  vistaNecesidades,
+} from "../src/lib/necesidades-vista.js";
 import { field, formErrorStatus, loadSection, readArray } from "../src/lib/page-data.js";
 import * as donaciones from "../src/services/asignaciones-client.js";
 import { authService } from "../src/services/auth-service.js";
@@ -69,12 +75,16 @@ async function loadEntityPage(req) {
     cargarEntregasEnCurso(req, entityId),
   ]);
   const entity = entities.data?.find((item) => Number(item.id) === entityId);
+  const vistaNeeds = vistaNecesidades(needs.data ?? [], req.query);
+  if (vistaNeeds.corregida) {
+    return { corregida: vistaNeeds.corregida };
+  }
   return {
     ...enCurso,
     entityId,
     entityName: entity?.razonSocial ?? `Entidad #${entityId}`,
     entityAddress: entity?.direccion ?? "Dirección no informada",
-    needs: needs.data ?? [],
+    needs: vistaNeeds,
     subcategories: subcategories.data ?? [],
     errors: {
       needs: needs.error,
@@ -118,7 +128,12 @@ function buildNeed(body, entidadId) {
 }
 
 router.get("/entidad", async (req, res) => {
-  res.render("entity", { title: "Entidad", ...(await loadEntityPage(req)) });
+  const datos = await loadEntityPage(req);
+  if (datos.corregida) {
+    if (datos.corregida.error) req.flash({ type: "error", toast: datos.corregida.error });
+    return res.redirect(urlPaginaCorregida(req.originalUrl, PARAMETRO_PAGINA_NECESIDADES, datos.corregida.pagina, ANCLA_NECESIDADES));
+  }
+  res.render("entity", { title: "Entidad", ...datos });
 });
 
 router.post("/entidad/necesidades", async (req, res) => {
@@ -154,5 +169,40 @@ router.post("/entidad/necesidades", async (req, res) => {
   req.flash({ type: "success", toast: "Necesidad registrada." });
   return res.redirect("/entidad");
 });
+
+/**
+ * Baja de una necesidad (confirmada en el modal). El backend verifica que sea de la entidad de la
+ * sesión y que todavía no se haya satisfecho. Vuelve a la misma página y filtro de la tabla.
+ */
+router.post("/entidad/necesidades/:id/eliminar", async (req, res) => {
+  const volver = `${urlVueltaNecesidades(req.body?.volver)}${ANCLA_NECESIDADES}`;
+  const session = authService.getSession(req);
+  if (!isEntitySession(session) || !entidadDeLaSesion(session)) {
+    req.flash({ type: "error", toast: session ? TEXTO_SIN_ENTIDAD : "Iniciá sesión como entidad para gestionar necesidades." });
+    return res.redirect(session ? "/entidad" : "/login");
+  }
+  const id = leerId(req.params.id);
+  if (!id) {
+    req.flash({ type: "error", toast: "La necesidad no existe." });
+    return res.redirect(volver);
+  }
+
+  try {
+    await donatrackService.deleteNeed(req, id);
+    req.flash({ type: "success", toast: "La necesidad se dio de baja." });
+  } catch (error) {
+    req.flash({ type: "error", toast: mensajeBajaNecesidad(error) });
+  }
+  return res.redirect(volver);
+});
+
+function mensajeBajaNecesidad(error) {
+  if (error?.status === 403) return "Esa necesidad no es de tu entidad.";
+  if (error?.status === 404) return "La necesidad ya no existe.";
+  const delBackend = typeof error?.data?.mensaje === "string" ? error.data.mensaje.trim() : "";
+  if (error?.status >= 400 && error?.status < 500 && delBackend) return delBackend;
+  if (!(error?.status >= 400)) console.error("[entidad] Error inesperado al dar de baja una necesidad:", error);
+  return "No se pudo dar de baja la necesidad. Probá de nuevo en unos minutos.";
+}
 
 export default router;

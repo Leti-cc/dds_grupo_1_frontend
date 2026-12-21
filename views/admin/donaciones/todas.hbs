@@ -54,6 +54,7 @@
               <div class="table-actions">
                 <a class="button button-outline button-small" href="{{hrefDetalle}}" aria-label="Ver la donación #{{id}}">Ver</a>
                 {{#if hrefAsignar}}<a class="button button-outline button-small" href="{{hrefAsignar}}" aria-label="Asignar la donación #{{id}}">Asignar →</a>{{/if}}
+                {{#if puedeRetornar}}<button class="button button-outline button-small" type="button" data-dialog-open="retornar-{{id}}" aria-label="Retornar al depósito la donación #{{id}}">Retornar al depósito</button>{{/if}}
               </div>
             </td>
           </tr>
@@ -71,4 +72,16 @@
     {{/if}}
   </section>
 </div>
+{{#each donaciones}}{{#if puedeRetornar}}
+<dialog class="dialog" id="retornar-{{id}}" aria-labelledby="retornar-{{id}}-titulo" aria-describedby="retornar-{{id}}-texto">
+  <h2 id="retornar-{{id}}-titulo">Retornar al depósito</h2>
+  <p id="retornar-{{id}}-texto">¿Retornar al depósito la donación #{{id}} ({{descripcion}})? Va a quedar sin entidad asignada y volverá a la lista de pendientes para asignarla de nuevo.</p>
+  <form class="dialog-actions" method="post" action="/admin/donaciones/{{id}}/retornar">
+    <input type="hidden" name="volver" value="{{@root.volver}}">
+    <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+    <button class="button button-primary" type="submit" data-busy-text="Retornando…">Retornar al depósito</button>
+  </form>
+</dialog>
+{{/if}}{{/each}}
+<script type="module" src="/js/logistica/modales.js"></script>
 <script type="module" src="/js/asignaciones/carga.js"></script>

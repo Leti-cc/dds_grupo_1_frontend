@@ -135,3 +135,15 @@ test("los errores de GraphQL de Logística no muestran INTERNAL_ERROR", async ()
   });
   assert.equal(errorGraphQL({ message: "INTERNAL_ERROR for abc" }, "fallback").mensajeUsuario, "fallback");
 });
+
+test("una entidad con sesión solo sigue las donaciones que tiene asignadas", async () => {
+  const { errorSeguimientoEntidad, TEXTO_CODIGO_AJENO_ENTIDAD } = await import("../src/lib/seguimiento.js");
+  // Visitante, donante o admin: sin restricción por entidad.
+  assert.equal(errorSeguimientoEntidad(null, { entidadId: 9 }), null);
+  // Entidad destino.
+  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: 4 }), null);
+  // Otra entidad, una donación todavía sin destino o una cuenta sin entidad asociada.
+  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: 9 }), TEXTO_CODIGO_AJENO_ENTIDAD);
+  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: null }), TEXTO_CODIGO_AJENO_ENTIDAD);
+  assert.equal(errorSeguimientoEntidad({ entidadId: null }, { entidadId: null }), TEXTO_CODIGO_AJENO_ENTIDAD);
+});

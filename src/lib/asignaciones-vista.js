@@ -193,6 +193,11 @@ export function vistaDonacion(donacion, hoy = new Date()) {
     estado: vistaEstado(donacion.estado),
     enDeposito: donacion.estado === "EN_DEPOSITO",
     enTraslado: donacion.estado === "EN_TRASLADO",
+    entregaFallida: donacion.estado === "ENTREGA_FALLIDA",
+    justificacionFallo:
+      typeof donacion.justificacionFallo === "string" && donacion.justificacionFallo.trim()
+        ? donacion.justificacionFallo.trim()
+        : null,
     fotos: String(donacion.fotoEntrega ?? "").split("|").map((url) => url.trim()).filter(Boolean),
     items: items.map((item) => vistaItem(item, hoy)),
     fotoEntrega: donacion.fotoEntrega || null,
@@ -243,6 +248,15 @@ const ETIQUETAS_LISTA = Object.freeze({
   PRIORIDAD_SUBATENDIDOS: "Prioridad a entidades menos atendidas",
 });
 
+const VACIO_LISTA = Object.freeze({
+  COMPATIBILIDAD_SEMANTICA: "Ninguna entidad tiene una necesidad activa de esta subcategoría.",
+});
+
+/** Texto de una lista del ranking sin entidades. */
+export function textoListaVacia(tipo) {
+  return VACIO_LISTA[tipo] ?? "Este algoritmo no sugirió entidades.";
+}
+
 /** Título en lenguaje humano de cada lista del ranking (F10): un algoritmo nuevo no rompe la vista. */
 export function etiquetaLista(tipo) {
   return ETIQUETAS_LISTA[tipo] ?? humanizar(tipo);
@@ -262,6 +276,7 @@ export function vistaRanking(rankingDTO) {
 
   const listas = (ranking.listas ?? []).map((lista, indice) => ({
     titulo: etiquetaLista(lista.tipo),
+    vacio: textoListaVacia(lista.tipo),
     idTitulo: `lista-${indice}`,
     candidatos: (lista.entidades ?? []).map((candidato) => ({
       posicion: candidato.posicion,

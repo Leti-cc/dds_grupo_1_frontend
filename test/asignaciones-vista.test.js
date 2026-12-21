@@ -168,6 +168,10 @@ test("vistaRanking sin coincidencias da una lista por algoritmo y detecta listas
     "Compatibilidad con necesidades",
     "Prioridad a entidades menos atendidas",
   ]);
+  assert.deepEqual(ranking.listas.map((lista) => lista.vacio), [
+    "Ninguna entidad tiene una necesidad activa de esta subcategoría.",
+    "Este algoritmo no sugirió entidades.",
+  ]);
   assert.equal(ranking.sinCandidatos, true);
 });
 

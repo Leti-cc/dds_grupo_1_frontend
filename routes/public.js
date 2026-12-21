@@ -10,6 +10,7 @@ import {
 } from "../src/lib/asignaciones-vista.js";
 import { filtrarDonaciones } from "../src/lib/donante-filtros.js";
 import {
+  errorSeguimientoEntidad,
   leerCodigoSeguimiento,
   mensajeErrorSeguimiento,
   TEXTO_CODIGO_AJENO,
@@ -76,6 +77,18 @@ function donanteConSesion(req) {
 }
 
 /**
+ * Entidad beneficiaria con sesión: { entidadId } (null si la cuenta no tiene entidad asociada), o
+ * null si quien consulta no es una entidad. El admin no tiene restricción.
+ */
+function entidadConSesion(req) {
+  const user = req.session?.user;
+  if (!user || userHasRole(user, ROLE_ALIASES.ADMIN) || !userHasRole(user, ROLE_ALIASES.ENTIDAD)) {
+    return null;
+  }
+  return { entidadId: leerId(user.entidadId) };
+}
+
+/**
  * Donaciones en curso de la persona donante con sesión, para listarlas en la pestaña Seguimiento.
  * Se piden con su token; si falla, la página sigue funcionando con el buscador.
  */
@@ -124,6 +137,8 @@ export function paginarMisSeguimientos(query, lista, codigo) {
  * Logística no responde, se muestra igual el estado de la donación.
  *
  * Con sesión de donante, además se listan sus donaciones y solo se aceptan sus propios códigos.
+ * Con sesión de entidad, solo los de las donaciones que tiene asignadas. Sin sesión o como admin,
+ * cualquier código.
  */
 async function loadTrackingPage(req) {
   // ?id= es el link de los mails viejos: se avisa que ahora hace falta el código.
@@ -158,6 +173,10 @@ async function loadTrackingPage(req) {
   } catch (error) {
     if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
     return { ...base, queryCodigo: entrada.codigo, error: mensajeErrorSeguimiento(error, entrada.codigo) };
+  }
+  const ajenaEntidad = errorSeguimientoEntidad(entidadConSesion(req), donacion);
+  if (ajenaEntidad) {
+    return { ...base, queryCodigo: entrada.codigo, error: ajenaEntidad };
   }
 
   let entrega = null;
@@ -239,6 +258,10 @@ router.get("/seguimiento/ubicacion", async (req, res) => {
   try {
     // Se resuelve el código en cada consulta: Logística conoce la donación por su id.
     const donacion = await obtenerSeguimiento(solicitudPublica(req), entrada.codigo);
+    const ajenaEntidad = errorSeguimientoEntidad(entidadConSesion(req), donacion);
+    if (ajenaEntidad) {
+      return res.status(403).json({ disponible: false, mensaje: ajenaEntidad });
+    }
     const entrega = ultimaEntrega(await logistica.entregasDeDonacion(solicitudPublica(req), donacion.id));
     if (entrega?.estado !== "EN_TRASLADO") {
       return res.json({ disponible: false, enCamino: false });
