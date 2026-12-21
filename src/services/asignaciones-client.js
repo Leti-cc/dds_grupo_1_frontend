@@ -94,6 +94,16 @@ export function marcarVencida(req, donacionId) {
   );
 }
 
+/** Entrega fallida -> En depósito: la donación vuelve a estar disponible para asignar. */
+export function retornarADeposito(req, donacionId) {
+  return llamar(
+    req,
+    `/api/donaciones/${segmento(donacionId)}`,
+    { method: "PATCH", body: { tipoEstado: "EN_DEPOSITO" } },
+    `No se pudo retornar al depósito la donación #${donacionId}.`,
+  );
+}
+
 /* ---------- Donaciones ---------- */
 
 /**

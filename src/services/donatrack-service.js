@@ -23,6 +23,9 @@ export const donatrackService = {
     }),
   getNeeds: (req, params = {}) =>
     apiRequest(req, "donaciones", `/api/necesidades${toQueryString(params)}`),
+  /** Baja de una necesidad propia que todavía no se satisfizo (409 si ya se satisfizo). */
+  deleteNeed: (req, id) =>
+    apiRequest(req, "donaciones", `/api/necesidades/${encodeURIComponent(id)}`, { method: "DELETE" }),
   getSubcategories: (req) => apiRequest(req, "donaciones", "/api/subcategorias"),
   createNeed: (req, need) =>
     apiRequest(req, "donaciones", "/api/necesidades", {

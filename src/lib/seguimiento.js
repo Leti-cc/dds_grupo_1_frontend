@@ -14,6 +14,21 @@ export const TEXTO_CODIGO_INVALIDO =
 export const TEXTO_NUMERO_OBSOLETO =
   "Ahora el seguimiento se hace con el código de seguimiento, no con el número de donación. Lo encontrás en el mail o en el detalle de tu donación.";
 export const TEXTO_CODIGO_AJENO = "Ese código no corresponde a ninguna de tus donaciones.";
+export const TEXTO_CODIGO_AJENO_ENTIDAD = "Ese código no corresponde a ninguna donación asignada a tu entidad.";
+
+/**
+ * Una entidad con sesión solo sigue las donaciones que tiene asignadas (entidad destino).
+ * entidadSesion: { entidadId } si quien consulta es una entidad, null si es visitante, donante o
+ * admin (sin restricción acá; la del donante se resuelve con su lista de donaciones).
+ * Devuelve el texto del error, o null si puede ver la donación.
+ */
+export function errorSeguimientoEntidad(entidadSesion, donacion) {
+  if (!entidadSesion) {
+    return null;
+  }
+  const propia = entidadSesion.entidadId != null && Number(donacion?.entidadId) === Number(entidadSesion.entidadId);
+  return propia ? null : TEXTO_CODIGO_AJENO_ENTIDAD;
+}
 
 /**
  * Valida lo que escribió la persona: acepta minúsculas, espacios y guiones. Devuelve { codigo } o

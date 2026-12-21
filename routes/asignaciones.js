@@ -172,6 +172,7 @@ router.get("/todas", async (req, res) => {
     ...vistaDonacion(donacion),
     hrefDetalle: conParametros(`${PREFIJO}${donacion.id}`, { volver: urlActual }),
     hrefAsignar: donacion.estado === "EN_DEPOSITO" ? conParametros(URL_PENDIENTES, { donacion: donacion.id }) : null,
+    puedeRetornar: donacion.estado === "ENTREGA_FALLIDA",
   }));
 
   res.render("admin/donaciones/todas", {
@@ -189,6 +190,7 @@ router.get("/todas", async (req, res) => {
     ordenes: Object.entries(ORDENES).map(([valor, texto]) => ({ valor, texto, seleccionado: valor === orden })),
     subcategorias: subcategorias.datos,
     urlQuitarFiltro: URL_TODAS,
+    volver: urlActual,
   });
 });
 
@@ -218,6 +220,9 @@ router.get("/:id", async (req, res) => {
     donacion: donacion && vistaDonacion(donacion),
     pasos: donacion && pasosLinea(donacion.estado, { desdeDeposito: true }),
     hrefAsignar: donacion?.estado === "EN_DEPOSITO" ? conParametros(URL_PENDIENTES, { donacion: id }) : null,
+    puedeRetornar: donacion?.estado === "ENTREGA_FALLIDA",
+    // Después de retornar se vuelve a este mismo detalle, que ya muestra "En depósito".
+    volverDetalle: conParametros(`${PREFIJO}${id}`, { volver }),
   });
 });
 
@@ -274,5 +279,32 @@ router.post("/:id/vencer", (req, res) =>
       (id) => `La donación #${id} se dio de baja correctamente.`,
   ),
 );
+
+// Entrega fallida -> En depósito (diagrama de estados): vuelve a la cola de pendientes y el job
+// de asignación le calcula un ranking nuevo en el próximo ciclo.
+// Sale bien o mal, vuelve a la pantalla de donde vino (detalle o "Todas") con un toast: ahí no hay
+// modal de ranking donde mostrar el error.
+router.post("/:id/retornar", async (req, res) => {
+  const id = leerId(req.params.id);
+  if (!id) {
+    return noEncontrada(res);
+  }
+  const volver = urlVolverSegura(req.body?.volver, PREFIJO, URL_TODAS);
+  try {
+    await donaciones.retornarADeposito(req, id);
+    req.flash({
+      type: "success",
+      toast: `La donación #${id} volvió al depósito. Su ranking se va a recalcular en unos segundos.`,
+    });
+  } catch (error) {
+    req.flash({
+      type: "error",
+      toast: error?.codigo === "TRANSICION_INVALIDA"
+        ? `La donación #${id} ya no está en "Entrega fallida".`
+        : mensajeDe(error, `No se pudo retornar al depósito la donación #${id}.`),
+    });
+  }
+  return res.redirect(volver);
+});
 
 export default router;
