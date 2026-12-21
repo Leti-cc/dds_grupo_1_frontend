@@ -106,6 +106,7 @@ export function listarCamiones(req) {
         activo
         latitud
         longitud
+        ultimaActualizacionUbicacion
         rutaActiva { id patenteCamion fechaHoraInicio }
       }
     }`,

@@ -1,4 +1,5 @@
 import { fechaCorta, fechaHora, fechaRelativa, formatoNumero, horaMinuto } from "./logistica-format.js";
+import { lugarPorCoordenadas } from "./logistica-simulador.js";
 
 /**
  * Estado del camión según su ruta: sin ruta está disponible; con una ruta planificada que todavía
@@ -15,6 +16,12 @@ export function estadoCamion(camion) {
   return camion.rutaActiva.fechaHoraInicio != null ? ESTADOS_CAMION.EN_RUTA : ESTADOS_CAMION.LISTA;
 }
 
+/** Dónde está el camión: el nombre si es un lugar conocido; si no, sus coordenadas. */
+export function textoUbicacion({ latitud, longitud }) {
+  if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return "Sin ubicación";
+  return lugarPorCoordenadas(latitud, longitud)?.nombre ?? `${latitud.toFixed(5)}, ${longitud.toFixed(5)}`;
+}
+
 export function vistaCamion(camion, ahora = Date.now()) {
   return {
     ...camion,
@@ -24,7 +31,8 @@ export function vistaCamion(camion, ahora = Date.now()) {
     cargaTexto: formatoNumero(camion.capacidadCarga),
     volumenTexto: formatoNumero(camion.capacidadVolumen),
     alturaTexto: formatoNumero(camion.altura),
-    ultimaUbicacion: fechaRelativa(camion.ultimaActualizacionUbicacion, ahora),
+    ubicacionTexto: textoUbicacion(camion),
+    ubicacionActualizada: fechaRelativa(camion.ultimaActualizacionUbicacion, ahora),
   };
 }
 

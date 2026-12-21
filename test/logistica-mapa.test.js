@@ -47,6 +47,14 @@ test("vistaCamion muestra los tres estados del camión", () => {
   assert.equal(enRuta.conRuta, true);
 });
 
+test("vistaCamion muestra dónde está el camión y cuándo se actualizó", () => {
+  const enObelisco = vistaCamion({ ...CAMION, latitud: -34.6037, longitud: -58.3816 }, AHORA);
+  assert.equal(enObelisco.ubicacionTexto, "Obelisco");
+  assert.equal(enObelisco.ubicacionActualizada, "hace 5 min");
+  assert.equal(vistaCamion(CAMION, AHORA).ubicacionTexto, "-34.60000, -58.40000");
+  assert.equal(vistaCamion({ ...CAMION, latitud: null, longitud: null }, AHORA).ubicacionTexto, "Sin ubicación");
+});
+
 test("datosMapa conserva la falta de ubicación", () => {
   const sinDatos = { ...CAMION, latitud: null, longitud: undefined, ultimaActualizacionUbicacion: null };
   assert.deepEqual(datosMapa([sinDatos], AHORA), [

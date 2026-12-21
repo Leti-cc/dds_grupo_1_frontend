@@ -285,7 +285,7 @@ router.get("/mapa", async (req, res) => {
   });
 });
 
-// Solo para la demo: mueve un camión a un lugar conocido (Obelisco, La Bombonera...). El mapa
+// Solo para la demo: mueve un camión a un lugar conocido (Obelisco, Garage 1...). El mapa
 // del admin y el del seguimiento público lo toman en su próximo polling.
 router.post("/mapa/mover", async (req, res) => {
   if (!ENABLE_DEMO_TOOLS) {

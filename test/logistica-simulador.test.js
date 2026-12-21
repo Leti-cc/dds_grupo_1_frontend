@@ -90,7 +90,7 @@ test("los lugares del simulador de ubicación están en CABA y tienen claves ún
 
 test("lugarPorClave solo acepta lugares de la lista", () => {
   assert.equal(lugarPorClave("obelisco").nombre, "Obelisco");
-  assert.equal(lugarPorClave("bombonera").latitud, -34.6356);
+  assert.equal(lugarPorClave("garage-1").latitud, -34.619);
   for (const invalida of ["", undefined, "luna", "__proto__", "constructor"]) {
     assert.equal(lugarPorClave(invalida), null);
   }
