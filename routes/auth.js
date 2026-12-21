@@ -58,6 +58,8 @@ function redirigirSiHaySesion(req, res) {
 
 router.get("/login", (req, res) => {
   if (redirigirSiHaySesion(req, res)) return;
+  // Si entró a iniciar sesión por su cuenta, no vale un destino que quedó de un intento anterior.
+  if (!req.query.volver) delete req.session.volverA;
   renderLogin(req, res);
 });
 
@@ -241,6 +243,8 @@ function guardarDonanteEnSesion(req, donor) {
 }
 
 router.get("/auth/callback", async (req, res) => {
+  // completeLogin crea una sesión nueva: el destino pendiente se lee antes.
+  const volverA = req.session?.volverA;
   let user;
   try {
     user = await authService.completeLogin(req, new URL(req.originalUrl, new URL(KEYCLOAK_REDIRECT_URI).origin));
@@ -257,7 +261,9 @@ router.get("/auth/callback", async (req, res) => {
 
   try {
     await linkDomainAccount(req, user);
-    return res.redirect(destinoTrasLogin(req.session.user));
+    // Si antes tiene que completar el perfil, el destino queda guardado para cuando termine.
+    if (necesitaCompletarPerfil(req.session.user)) req.session.volverA = volverA;
+    return res.redirect(destinoTrasLogin(req.session.user, volverA));
   } catch (error) {
     console.error("[auth] No se pudo vincular la cuenta con Donaciones:", error.message);
     const logoutUrl = await authService.logout(req);
@@ -343,7 +349,9 @@ router.post(URL_COMPLETAR_PERFIL, soloPerfilPendiente, async (req, res) => {
   }
   delete req.session.formTokens?.perfil;
   req.flash({ type: "success", toast: "¡Listo! Tu perfil de donante quedó registrado." });
-  return res.redirect(getRoleRoute("DONANTE"));
+  const { volverA } = req.session;
+  delete req.session.volverA;
+  return res.redirect(destinoTrasLogin(req.session.user, volverA));
 });
 
 router.post("/logout", async (req, res) => {

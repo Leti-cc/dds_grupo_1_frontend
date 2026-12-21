@@ -28,3 +28,10 @@ test("el email sale de la sesión, no de lo que mande el navegador", () => {
   assert.equal(datos.email, "ana@gmail.com");
   assert.equal(datos.nombre, "Ana");
 });
+
+test("tras el login se vuelve a la página pedida sin sesión, después de completar el perfil si falta", () => {
+  const volverA = "/seguimiento?codigo=K7Q2M9XD4P";
+  assert.equal(destinoTrasLogin({ role: "DONANTE", donanteId: 7 }, volverA), volverA);
+  assert.equal(destinoTrasLogin({ role: "ENTIDAD" }, volverA), volverA);
+  assert.equal(destinoTrasLogin({ role: "DONANTE", perfilPendiente: true }, volverA), "/completar-perfil");
+});

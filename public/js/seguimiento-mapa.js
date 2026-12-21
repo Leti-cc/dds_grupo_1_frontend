@@ -1,4 +1,4 @@
-// Mapa del seguimiento público: muestra el camión que lleva la donación y lo refresca cada 30 s.
+// Mapa del seguimiento: muestra el camión que lleva la donación y lo refresca cada 30 s.
 /* global L */
 
 const INTERVALO_MS = 30_000;

@@ -25,7 +25,7 @@ incentivos, Plus Jakarta Sans/Inter y layouts responsive.
 Incluye las seis vistas diagramadas en la entrega 1:
 
 - Portal público con indicadores y entregas recientes (`/`).
-- Seguimiento público de una donación por código de seguimiento (`/seguimiento?codigo=K7Q2M9XD4P`). El código es aleatorio (lo genera `servicio-donaciones`), llega en los mails y figura en el detalle de la donación; con sesión de donante, la pestaña lista sus donaciones en curso y solo acepta sus códigos.
+- Seguimiento de una donación por código de seguimiento (`/seguimiento?codigo=K7Q2M9XD4P`). El código es aleatorio (lo genera `servicio-donaciones`), llega en los mails y figura en el detalle de la donación; requiere iniciar sesión (después del login se vuelve al seguimiento). La persona donante ve la lista de sus donaciones en curso y solo accede a sus códigos; la entidad, a los de sus donaciones asignadas; administración, a todos.
 - Ingreso OIDC con Keycloak y autorización por rol (`/login`).
 - Panel de donante con perfil, misiones, insignias y ranking (`/donante`).
 - Panel de entidad con necesidades y entregas en curso (`/entidad`).

@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
+import { requirePerfilCompleto, requireSesion, ROLE_ALIASES, userHasRole } from "../middleware/auth.js";
+import { AUTH_DEV_BYPASS } from "../src/config.js";
 import { leerId, leerPagina } from "../src/lib/asignaciones-validacion.js";
 import {
   conParametros,
@@ -9,11 +10,13 @@ import {
   vistaPaginacion,
 } from "../src/lib/asignaciones-vista.js";
 import { filtrarDonaciones } from "../src/lib/donante-filtros.js";
+import { necesitaCompletarPerfil } from "../src/lib/perfil-donante.js";
 import {
   errorSeguimientoEntidad,
   leerCodigoSeguimiento,
   mensajeErrorSeguimiento,
-  TEXTO_CODIGO_AJENO,
+  TEXTO_NO_ENCONTRADA,
+  TEXTO_NO_SE_PUDO_CONSULTAR,
   ultimaEntrega,
   vistaMisDonacionesSeguimiento,
   vistaSeguimiento,
@@ -64,13 +67,13 @@ const visitorData = {
 };
 
 /**
- * El seguimiento es público: consulta sin el token de la sesión. Así una persona donante ve
- * lo mismo que un visitante, y un token vencido (o de otro emisor) no hace fallar la consulta.
+ * Consultas a endpoints públicos de las APIs: van sin el token de la sesión, así un token vencido
+ * (o de otro emisor) no las hace fallar. Quién puede ver cada donación se controla acá.
  * Se conserva la IP para el rate limiting por visitante.
  */
 const solicitudPublica = (req) => ({ ip: req.ip });
 
-/** Id de la persona donante con sesión iniciada, o null (visitante, entidad, admin). */
+/** Id de la persona donante con sesión iniciada, o null (entidad, admin). */
 function donanteConSesion(req) {
   const user = req.session?.user;
   return user && userHasRole(user, ROLE_ALIASES.DONANTE) ? leerId(user.donanteId) : null;
@@ -90,7 +93,7 @@ function entidadConSesion(req) {
 
 /**
  * Donaciones en curso de la persona donante con sesión, para listarlas en la pestaña Seguimiento.
- * Se piden con su token; si falla, la página sigue funcionando con el buscador.
+ * Se piden con su token. Si falla no se sabe cuáles son suyas, así que tampoco se puede buscar.
  */
 async function cargarMisDonaciones(req, donanteId) {
   try {
@@ -98,8 +101,18 @@ async function cargarMisDonaciones(req, donanteId) {
     return { donaciones: filtrarDonaciones(todas, { donanteId }) };
   } catch (error) {
     if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
-    return { donaciones: null, error: "No pudimos cargar tus donaciones. Igual podés buscar por código." };
+    return { donaciones: null, error: "No pudimos cargar tus donaciones. Probá de nuevo en unos minutos." };
   }
+}
+
+/**
+ * Por qué la persona donante no puede ver ese código, o null si es suyo (o si no es donante: mias
+ * null). Si no se pudieron cargar sus donaciones, no se muestra nada.
+ */
+export function errorSeguimientoDonante(mias, codigo) {
+  if (!mias) return null;
+  if (!mias.donaciones) return TEXTO_NO_SE_PUDO_CONSULTAR;
+  return mias.donaciones.some((donacion) => donacion.codigoSeguimiento === codigo) ? null : TEXTO_NO_ENCONTRADA;
 }
 
 /** "Tus donaciones en curso" en Seguimiento: de a 5, para que el buscador siga a la vista. */
@@ -136,9 +149,9 @@ export function paginarMisSeguimientos(query, lista, codigo) {
  * historial con fechas, de la entrega en Logística (que la conoce por el id de la donación). Si
  * Logística no responde, se muestra igual el estado de la donación.
  *
- * Con sesión de donante, además se listan sus donaciones y solo se aceptan sus propios códigos.
- * Con sesión de entidad, solo los de las donaciones que tiene asignadas. Sin sesión o como admin,
- * cualquier código.
+ * Hace falta sesión (requireSesion). Una persona donante ve además la lista de sus donaciones y solo
+ * accede a sus propios códigos; una entidad, a los de las donaciones que tiene asignadas; el admin,
+ * a cualquiera.
  */
 async function loadTrackingPage(req) {
   // ?id= es el link de los mails viejos: se avisa que ahora hace falta el código.
@@ -163,8 +176,9 @@ async function loadTrackingPage(req) {
   if (!entrada.codigo) {
     return { ...base, queryCodigo: "" };
   }
-  if (mias?.donaciones && !mias.donaciones.some((donacion) => donacion.codigoSeguimiento === entrada.codigo)) {
-    return { ...base, queryCodigo: entrada.codigo, error: TEXTO_CODIGO_AJENO };
+  const ajenaDonante = errorSeguimientoDonante(mias, entrada.codigo);
+  if (ajenaDonante) {
+    return { ...base, queryCodigo: entrada.codigo, error: ajenaDonante };
   }
 
   let donacion;
@@ -172,7 +186,7 @@ async function loadTrackingPage(req) {
     donacion = await obtenerSeguimiento(solicitudPublica(req), entrada.codigo);
   } catch (error) {
     if (!(error instanceof ApiError)) console.error("[seguimiento] Error inesperado:", error);
-    return { ...base, queryCodigo: entrada.codigo, error: mensajeErrorSeguimiento(error, entrada.codigo) };
+    return { ...base, queryCodigo: entrada.codigo, error: mensajeErrorSeguimiento(error) };
   }
   const ajenaEntidad = errorSeguimientoEntidad(entidadConSesion(req), donacion);
   if (ajenaEntidad) {
@@ -235,7 +249,7 @@ router.get("/legal", (req, res) => res.redirect(301, "/en-construccion"));
 // Compatibilidad con la ruta de la SPA anterior.
 router.get("/inicio", (req, res) => res.redirect(301, "/"));
 
-router.get("/seguimiento", async (req, res) => {
+router.get("/seguimiento", requireSesion, requirePerfilCompleto, async (req, res) => {
   const datos = await loadTrackingPage(req);
   if (datos.corregida) {
     if (datos.corregida.error) req.flash({ type: "error", toast: datos.corregida.error });
@@ -251,9 +265,21 @@ router.get("/seguimiento", async (req, res) => {
 
 // Posición del camión para el mapa del seguimiento (la pide public/js/seguimiento-mapa.js cada 30 s).
 router.get("/seguimiento/ubicacion", async (req, res) => {
+  // La pide un fetch: sin sesión se contesta en JSON en vez de redirigir al login.
+  if (!AUTH_DEV_BYPASS && !req.session?.user) {
+    return res.status(401).json({ disponible: false, mensaje: "Tu sesión venció. Recargá la página para volver a ingresar." });
+  }
+  if (!AUTH_DEV_BYPASS && necesitaCompletarPerfil(req.session.user)) {
+    return res.status(403).json({ disponible: false, mensaje: TEXTO_NO_ENCONTRADA });
+  }
   const entrada = leerCodigoSeguimiento(req.query.codigo);
   if (!entrada.codigo) {
     return res.status(400).json({ mensaje: entrada.error ?? "Falta el código de seguimiento." });
+  }
+  const donanteId = donanteConSesion(req);
+  const ajenaDonante = errorSeguimientoDonante(donanteId ? await cargarMisDonaciones(req, donanteId) : null, entrada.codigo);
+  if (ajenaDonante) {
+    return res.status(ajenaDonante === TEXTO_NO_ENCONTRADA ? 403 : 502).json({ disponible: false, mensaje: ajenaDonante });
   }
   try {
     // Se resuelve el código en cada consulta: Logística conoce la donación por su id.

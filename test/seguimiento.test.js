@@ -3,8 +3,8 @@ import { test } from "node:test";
 import {
   leerCodigoSeguimiento,
   TEXTO_CODIGO_INVALIDO,
+  TEXTO_NO_ENCONTRADA,
   TEXTO_NUMERO_OBSOLETO,
-  textoCodigoInexistente,
   ultimaEntrega,
   vistaMisDonacionesSeguimiento,
   vistaSeguimiento,
@@ -18,9 +18,15 @@ test("el código de seguimiento acepta minúsculas, espacios y guiones", () => {
   assert.deepEqual(leerCodigoSeguimiento(undefined), { codigo: null });
 });
 
-test("un código mal formado o con caracteres ambiguos se rechaza", () => {
-  // Muy corto, muy largo, con 0/O/1/I/L (no los genera el backend) o con símbolos.
-  for (const invalido of ["K7Q2M9", "K7Q2M9XD4PA", "K7Q2M9XD40", "K7Q2M9XD4O", "K7Q2M9XD41", "K7Q2M9XD4L", "K7Q2M9XD4!"]) {
+test("cualquier código de 10 letras y números tiene formato válido", () => {
+  // Con 0/O/1/I/L, solo números (el backend puede generarlo) y solo letras.
+  for (const valido of ["K7Q2M9XD40", "K7Q2M9XD4O", "K7Q2M9XD41", "K7Q2M9XD4I", "K7Q2M9XD4L", "2345678923", "ABCDEFGHJK"]) {
+    assert.deepEqual(leerCodigoSeguimiento(valido), { codigo: valido });
+  }
+});
+
+test("un código mal formado se rechaza", () => {
+  for (const invalido of ["K7Q2M9", "K7Q2M9XD4PA", "K7Q2M9XD4!", "K7Q2M9XD4Ñ"]) {
     assert.equal(leerCodigoSeguimiento(invalido).error, TEXTO_CODIGO_INVALIDO, invalido);
   }
 });
@@ -31,8 +37,15 @@ test("el número de donación ya no sirve para el seguimiento: se explica por qu
   }
 });
 
-test("el mensaje de donación inexistente nombra el código buscado", () => {
-  assert.equal(textoCodigoInexistente("K7Q2M9XD4P"), "No existe una donación con el código K7Q2M9XD4P.");
+test("una persona donante solo accede a los códigos de sus donaciones", async () => {
+  const { errorSeguimientoDonante } = await import("../routes/public.js");
+  const mias = { donaciones: [{ codigoSeguimiento: "K7Q2M9XD4P" }] };
+  assert.equal(errorSeguimientoDonante(mias, "K7Q2M9XD4P"), null);
+  assert.equal(errorSeguimientoDonante(mias, "AAAAAAAAAA"), "La donación no fue encontrada.");
+  // Si no se pudo cargar su lista, no se muestra una donación que podría ser ajena.
+  assert.match(errorSeguimientoDonante({ donaciones: null }, "K7Q2M9XD4P"), /No pudimos consultar/);
+  // No es donante (entidad o admin).
+  assert.equal(errorSeguimientoDonante(null, "K7Q2M9XD4P"), null);
 });
 
 test("la lista del donante solo trae las donaciones en curso, con su link de seguimiento", () => {
@@ -83,7 +96,7 @@ test("con la donación en camino muestra el mapa del camión", () => {
   assert.equal(vista.pasos.find((paso) => paso.situacion === "actual").texto, "En camino");
 });
 
-test("el seguimiento público no muestra datos de la persona donante", () => {
+test("el seguimiento no muestra datos de la persona donante", () => {
   const texto = JSON.stringify(vistaSeguimiento(DONACION, null));
   assert.ok(!texto.includes("Ana Pérez"));
 });
@@ -109,16 +122,16 @@ test("los errores del seguimiento se explican, nunca muestran el texto técnico"
   const { mensajeErrorSeguimiento } = await import("../src/lib/seguimiento.js");
   const { ApiError } = await import("../src/services/api-client.js");
   const error = (status, extra = {}) => Object.assign(new ApiError("Internal Server Error", { status }), extra);
-  assert.equal(mensajeErrorSeguimiento(error(404), "K7Q2M9XD4P"), "No existe una donación con el código K7Q2M9XD4P.");
-  assert.equal(mensajeErrorSeguimiento(error(400), "K7Q2M9XD4P"), TEXTO_CODIGO_INVALIDO);
-  assert.match(mensajeErrorSeguimiento(error(0), "K7Q2M9XD4P"), /no está disponible/);
+  assert.equal(mensajeErrorSeguimiento(error(404)), TEXTO_NO_ENCONTRADA);
+  assert.equal(mensajeErrorSeguimiento(error(400)), TEXTO_CODIGO_INVALIDO);
+  assert.match(mensajeErrorSeguimiento(error(0)), /no está disponible/);
   for (const status of [401, 403, 500, 502]) {
-    const mensaje = mensajeErrorSeguimiento(error(status), "K7Q2M9XD4P");
+    const mensaje = mensajeErrorSeguimiento(error(status));
     assert.equal(mensaje, "No pudimos consultar la donación en este momento. Probá de nuevo en unos minutos.");
     assert.doesNotMatch(mensaje, /internal/i);
   }
   assert.equal(
-    mensajeErrorSeguimiento(error(429, { mensajeUsuario: "Demasiadas solicitudes. Esperá 5 segundos y volvé a intentar." }), "K7Q2M9XD4P"),
+    mensajeErrorSeguimiento(error(429, { mensajeUsuario: "Demasiadas solicitudes. Esperá 5 segundos y volvé a intentar." })),
     "Demasiadas solicitudes. Esperá 5 segundos y volvé a intentar.",
   );
 });
@@ -137,13 +150,13 @@ test("los errores de GraphQL de Logística no muestran INTERNAL_ERROR", async ()
 });
 
 test("una entidad con sesión solo sigue las donaciones que tiene asignadas", async () => {
-  const { errorSeguimientoEntidad, TEXTO_CODIGO_AJENO_ENTIDAD } = await import("../src/lib/seguimiento.js");
-  // Visitante, donante o admin: sin restricción por entidad.
+  const { errorSeguimientoEntidad } = await import("../src/lib/seguimiento.js");
+  // Donante o admin: sin restricción por entidad.
   assert.equal(errorSeguimientoEntidad(null, { entidadId: 9 }), null);
   // Entidad destino.
   assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: 4 }), null);
   // Otra entidad, una donación todavía sin destino o una cuenta sin entidad asociada.
-  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: 9 }), TEXTO_CODIGO_AJENO_ENTIDAD);
-  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: null }), TEXTO_CODIGO_AJENO_ENTIDAD);
-  assert.equal(errorSeguimientoEntidad({ entidadId: null }, { entidadId: null }), TEXTO_CODIGO_AJENO_ENTIDAD);
+  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: 9 }), TEXTO_NO_ENCONTRADA);
+  assert.equal(errorSeguimientoEntidad({ entidadId: 4 }, { entidadId: null }), TEXTO_NO_ENCONTRADA);
+  assert.equal(errorSeguimientoEntidad({ entidadId: null }, { entidadId: null }), TEXTO_NO_ENCONTRADA);
 });
