@@ -1,42 +1,70 @@
+<a class="text-link" href="/">← Volver al inicio</a>
 <section class="page-heading">
-  <div><p class="eyebrow">Seguimiento público</p><h1>¿Dónde está tu entrega?</h1><p class="lead">Ingresá el identificador de logística para consultar su estado y recorrido.</p></div>
+  <div><h1>¿Dónde está tu donación?</h1><p class="lead">Ingresá el código de seguimiento para ver en qué estado está la donación y, si va en camino, dónde está el camión.</p></div>
 </section>
+{{#if esDonante}}
+<section class="surface-card section-block" aria-labelledby="mis-seguimientos-titulo">
+  <div class="section-heading"><div><h2 id="mis-seguimientos-titulo">Tus donaciones en curso</h2>{{#if totalMisDonaciones}}<p class="contador">{{totalMisDonaciones}}</p>{{/if}}</div><a class="text-link" href="/donante/donaciones">Ver todas mis donaciones →</a></div>
+  {{#if errorMisDonaciones}}<p class="notice notice-error">{{errorMisDonaciones}}</p>
+  {{else if misDonaciones.length}}
+  <ul class="data-list">
+    {{#each misDonaciones}}
+    <li><div><strong>{{descripcion}}</strong><small>Ingresó el {{fechaIngreso}} · Código {{codigo}}</small></div><span class="data-list-acciones"><span class="tag {{estado.clase}}">{{estado.texto}}</span><a class="button button-outline button-small" href="{{href}}" aria-label="Seguir la donación con código {{codigo}}">Seguir</a></span></li>
+    {{/each}}
+  </ul>
+  {{> paginacion paginacion=paginacionMisDonaciones}}
+  {{else}}<div class="empty-state compact">No tenés donaciones en curso para seguir.</div>{{/if}}
+</section>
+{{/if}}
 <section class="surface-card tracking-search">
-  <form id="tracking-form" class="inline-form" method="get" action="/seguimiento">
-    <label class="field grow"><span>Identificador de entrega</span><input name="id" value="{{queryId}}" placeholder="Ej.: 6727a1f0c2b1e45a9d3f0a11" required autocomplete="off"></label>
-    <button class="button button-primary" type="submit">Consultar entrega</button>
+  <form id="tracking-form" class="inline-form" method="get" action="/seguimiento" novalidate>
+    <label class="field grow"><span>Código de seguimiento</span><input name="codigo" value="{{queryCodigo}}" placeholder="Ej.: K7Q2M9XD4P" maxlength="20" autocapitalize="characters" spellcheck="false" required autocomplete="off"{{#if error}} aria-invalid="true" aria-describedby="tracking-error"{{/if}}></label>
+    <button class="button button-primary" type="submit">Consultar</button>
   </form>
-  <p class="field-hint">Podés copiar el identificador que figura en el comprobante de la donación.</p>
+  <p class="field-hint">Es el código que te llegó por mail o que figura en el detalle de tu donación.</p>
 </section>
 {{#if error}}
-  <p class="notice notice-error">{{error}}</p>
-{{else if delivery}}
-  <section class="surface-card tracking-result">
+  <p class="notice notice-error" id="tracking-error" role="alert">{{error}}</p>
+{{else if seguimiento}}
+  <section class="surface-card tracking-result" aria-labelledby="seguimiento-titulo">
     <div class="section-heading">
-      <div><p class="eyebrow">Entrega #{{delivery.id}}</p><h2>{{delivery.displayName}}</h2><p>{{delivery.displayDescription}}</p></div>
-      <span class="tag tag-blue">{{statusLabel delivery.estado}}</span>
+      <div><p class="eyebrow">Código {{seguimiento.codigo}}</p><h2 id="seguimiento-titulo">{{seguimiento.descripcion}}</h2></div>
+      <span class="tag {{seguimiento.estado.clase}}">{{seguimiento.estado.texto}}</span>
     </div>
     <dl class="detail-grid">
-      <div><dt>Donación vinculada</dt><dd>{{delivery.donacionId}}</dd></div>
-      <div><dt>Destino</dt><dd>{{delivery.direccionDestino}}</dd></div>
-      <div><dt>Estado</dt><dd>{{statusLabel delivery.estado}}</dd></div>
-      <div><dt>Última actualización</dt><dd>{{delivery.updatedAt}}</dd></div>
+      <div><dt>Subcategoría</dt><dd>{{seguimiento.subcategoria}}</dd></div>
+      <div><dt>Entidad destino</dt><dd>{{seguimiento.entidad}}</dd></div>
+      <div><dt>Cantidad</dt><dd>{{seguimiento.cantidad}}</dd></div>
+      <div><dt>Ingreso al depósito</dt><dd>{{seguimiento.fechaIngreso}}</dd></div>
+      {{#if seguimiento.entrega}}<div><dt>Camión</dt><dd>{{seguimiento.entrega.camion}}</dd></div>{{/if}}
     </dl>
-    <div class="timeline">
-      <h3>Historial de seguimiento</h3>
-      {{#if delivery.historial.length}}
-        <ol class="timeline-list">
-          {{#each delivery.historial}}
-            <li><span class="timeline-dot"></span><div><strong>{{statusLabel estado}}</strong><time>{{fecha}}</time>{{#if motivo}}<p>{{motivo}}</p>{{/if}}</div></li>
-          {{/each}}
-        </ol>
-      {{else}}
-        <p class="muted">El servicio todavía no publicó eventos de seguimiento para esta entrega.</p>
-      {{/if}}
+
+    {{#if seguimiento.mapa}}
+    <div class="seguimiento-mapa" data-seguimiento-mapa data-codigo="{{seguimiento.codigo}}">
+      <div class="section-heading"><h3>El camión {{seguimiento.mapa.patente}} está en camino</h3><span class="muted" data-seguimiento-actualizado aria-live="polite">Buscando el camión…</span></div>
+      <div id="seguimiento-mapa" class="seguimiento-mapa-canvas" role="region" aria-label="Mapa con la ubicación del camión"></div>
+      <p class="muted" data-seguimiento-sin-ubicacion hidden>El camión todavía no informó su ubicación. Se vuelve a consultar cada 30 segundos.</p>
     </div>
+    {{/if}}
+
+    <div class="timeline">
+      <h3>Estado de la donación</h3>
+      {{> asignaciones-linea pasos=seguimiento.pasos}}
+    </div>
+
+    {{#if seguimiento.entrega.historial.length}}
+    <div class="timeline">
+      <h3>Recorrido en logística</h3>
+      <ol class="timeline-list">
+        {{#each seguimiento.entrega.historial}}
+          <li><span class="timeline-dot"></span><div><strong>{{estado}}</strong><time>{{fecha}}</time>{{#if motivo}}<p>{{motivo}}</p>{{/if}}</div></li>
+        {{/each}}
+      </ol>
+    </div>
+    {{/if}}
+    {{#if avisoLogistica}}<p class="notice">{{avisoLogistica}}</p>{{/if}}
   </section>
-{{else if queryId}}
-  <section class="surface-card empty-state"><strong>No se encontró la entrega.</strong><span>Revisá el identificador o intentá nuevamente.</span></section>
 {{else}}
-  <section class="surface-card empty-state"><strong>El seguimiento aparecerá acá.</strong><span>La consulta se realiza en el servicio de logística.</span></section>
+  <section class="surface-card empty-state"><strong>El seguimiento aparecerá acá.</strong><span>Vas a ver el estado de la donación y, cuando salga del depósito, el camión en el mapa.</span></section>
 {{/if}}
+{{#if seguimiento.mapa}}<script src="/vendor/leaflet/leaflet.js"></script><script type="module" src="/js/seguimiento-mapa.js"></script>{{/if}}

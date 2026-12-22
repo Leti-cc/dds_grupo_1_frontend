@@ -15,7 +15,8 @@ import {
   necesitaCompletarPerfil,
   URL_COMPLETAR_PERFIL,
 } from "../src/lib/perfil-donante.js";
-import { authService, incentivosUsernameFor } from "../src/services/auth-service.js";
+import { ApiError } from "../src/services/api-client.js";
+import { authService, RegistrationError } from "../src/services/auth-service.js";
 import { donatrackService } from "../src/services/donatrack-service.js";
 
 const SOCIAL_PROVIDERS = SOCIAL_LOGIN_PROVIDERS.map((alias) => ({ alias, name: SOCIAL_PROVIDER_NAMES[alias] }));
@@ -47,7 +48,20 @@ function renderLogin(req, res, extra = {}, status = 200) {
 
 const KEYCLOAK_UNAVAILABLE = "El servicio de autenticación no está disponible. Intentá de nuevo en unos minutos.";
 
-router.get("/login", (req, res) => renderLogin(req, res));
+/** Con la sesión ya iniciada, /login y /registro llevan al panel de la cuenta. */
+function redirigirSiHaySesion(req, res) {
+  const user = req.session?.user;
+  if (!user) return false;
+  res.redirect(getRoleRoute(user.role));
+  return true;
+}
+
+router.get("/login", (req, res) => {
+  if (redirigirSiHaySesion(req, res)) return;
+  // Si entró a iniciar sesión por su cuenta, no vale un destino que quedó de un intento anterior.
+  if (!req.query.volver) delete req.session.volverA;
+  renderLogin(req, res);
+});
 
 // ?provider=google|github inicia el social login; sin proveedor se muestra el formulario de Keycloak.
 router.get("/auth/start", async (req, res) => {
@@ -63,7 +77,50 @@ function renderRegistration(req, res, extra = {}, status = 200) {
   res.status(status).render("register", { title: "Registrar entidad", authPage: true, csrfToken: formToken(req, "register"), ...extra });
 }
 
-router.get("/registro", (req, res) => renderRegistration(req, res));
+/**
+ * Paso del asistente donde está el problema, para volver a mostrarlo al re-renderizar: el
+ * correo y la contraseña están en el paso 2; el resto de los datos, en el 1 y el 3.
+ */
+export function pasoConError(values, password, passwordConfirmation) {
+  const paso1 = values.razonSocial.length >= 3 && values.razonSocial.length <= 120
+    && ["ESCUELARURAL", "COMEDOR", "ESPACIOTUTORIA"].includes(values.tipoEntidad)
+    && /^[0-9-]{11,13}$/.test(values.cuit) && /^\d{11}$/.test(values.cuit.replace(/-/g, ""))
+    && values.direccion.length >= 5 && values.direccion.length <= 200;
+  if (!paso1) return 1;
+  const paso2 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) && values.email.length <= 254
+    && password.length >= 8 && password.length <= 128 && password === passwordConfirmation;
+  if (!paso2) return 2;
+  const paso3 = values.representanteNombre.length >= 2 && values.representanteNombre.length <= 80
+    && values.representanteApellido.length >= 2 && values.representanteApellido.length <= 80;
+  return paso3 ? null : 3;
+}
+
+/**
+ * Mensaje del error de registro. Los RegistrationError y los 4xx de Donaciones ya explican la
+ * causa (correo repetido, CUIT inválido, registro sin configurar): se muestran tal cual.
+ */
+export function mensajeErrorRegistro(error) {
+  if (error instanceof RegistrationError) return error.message;
+  if (error instanceof ApiError) {
+    if (error.status === 0) return "El servicio de donaciones no está disponible. Intentá de nuevo en unos minutos.";
+    if (error.status >= 400 && error.status < 500) {
+      // El ErrorDTO de Donaciones trae el texto en "mensaje"; api-client.js no lo lee.
+      const mensaje = typeof error.data?.mensaje === "string" ? error.data.mensaje.trim() : "";
+      return mensaje || error.mensajeUsuario || error.message;
+    }
+  }
+  return "No pudimos registrar la entidad. Intentá nuevamente.";
+}
+
+/** Los errores de la cuenta (correo repetido) se corrigen en el paso 2; el resto, al confirmar. */
+function pasoDelErrorDeRegistro(error) {
+  return error instanceof RegistrationError && /correo|cuenta|contraseña/i.test(error.message) ? 2 : 4;
+}
+
+router.get("/registro", (req, res) => {
+  if (redirigirSiHaySesion(req, res)) return;
+  renderRegistration(req, res);
+});
 
 router.post("/registro", async (req, res) => {
   if (!hasValidFormToken(req, "register")) return renderRegistration(req, res, { error: "La sesión del formulario venció. Recargá la página e intentá de nuevo." }, 403);
@@ -92,7 +149,7 @@ router.post("/registro", async (req, res) => {
     const error = password !== passwordConfirmation
       ? "Las contraseñas no coinciden."
       : "Revisá los datos obligatorios del formulario.";
-    return renderRegistration(req, res, { values, error }, 422);
+    return renderRegistration(req, res, { values, error, pasoInicial: pasoConError(values, password, passwordConfirmation) ?? 1 }, 422);
   }
 
   let keycloakUserId;
@@ -127,7 +184,15 @@ router.post("/registro", async (req, res) => {
         console.error("[auth] No se pudo compensar la cuenta de registro:", cleanupError.message);
       }
     }
-    return renderRegistration(req, res, { values, error: error.mensajeUsuario || "No pudimos registrar la entidad. Intentá nuevamente." }, formErrorStatus(error));
+    if (!(error instanceof RegistrationError) && !(error instanceof ApiError)) {
+      console.error("[auth] Error inesperado al registrar la entidad:", error);
+    }
+    return renderRegistration(
+      req,
+      res,
+      { values, error: mensajeErrorRegistro(error), pasoInicial: pasoDelErrorDeRegistro(error) },
+      formErrorStatus(error),
+    );
   }
 });
 
@@ -174,11 +239,12 @@ async function linkDomainAccount(req, user) {
 
 function guardarDonanteEnSesion(req, donor) {
   req.session.user.donanteId = donor.id;
-  req.session.user.incentivosUsuario = incentivosUsernameFor(donor);
   delete req.session.user.perfilPendiente;
 }
 
 router.get("/auth/callback", async (req, res) => {
+  // completeLogin crea una sesión nueva: el destino pendiente se lee antes.
+  const volverA = req.session?.volverA;
   let user;
   try {
     user = await authService.completeLogin(req, new URL(req.originalUrl, new URL(KEYCLOAK_REDIRECT_URI).origin));
@@ -195,7 +261,9 @@ router.get("/auth/callback", async (req, res) => {
 
   try {
     await linkDomainAccount(req, user);
-    return res.redirect(destinoTrasLogin(req.session.user));
+    // Si antes tiene que completar el perfil, el destino queda guardado para cuando termine.
+    if (necesitaCompletarPerfil(req.session.user)) req.session.volverA = volverA;
+    return res.redirect(destinoTrasLogin(req.session.user, volverA));
   } catch (error) {
     console.error("[auth] No se pudo vincular la cuenta con Donaciones:", error.message);
     const logoutUrl = await authService.logout(req);
@@ -281,7 +349,9 @@ router.post(URL_COMPLETAR_PERFIL, soloPerfilPendiente, async (req, res) => {
   }
   delete req.session.formTokens?.perfil;
   req.flash({ type: "success", toast: "¡Listo! Tu perfil de donante quedó registrado." });
-  return res.redirect(getRoleRoute("DONANTE"));
+  const { volverA } = req.session;
+  delete req.session.volverA;
+  return res.redirect(destinoTrasLogin(req.session.user, volverA));
 });
 
 router.post("/logout", async (req, res) => {

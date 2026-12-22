@@ -1,29 +1,29 @@
 <section class="page-heading dashboard-heading">
-  <div><p class="eyebrow">Espacio de donante</p><h1>Hola{{#if userName}}, {{userName}}{{/if}}</h1><p class="lead">Consultá tus aportes, misiones e impacto en la red.</p></div>
+  <div><p class="eyebrow">Donante · Panel</p><h1>Hola{{#if userName}}, {{userName}}{{/if}}</h1><p class="lead">Consultá tus aportes, misiones e impacto en la red.</p></div>
   {{#if userName}}<span class="tag tag-violet">Perfil: {{userName}}</span>{{else}}<a class="button button-primary" href="/login">Ingresar</a>{{/if}}
 </section>
 {{#if errors.profile}}<p class="notice notice-error">{{errors.profile}}</p>{{/if}}
 {{#if authMessage}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 {{#if sinDonaciones}}
 <section class="surface-card section-block" aria-labelledby="bienvenida-titulo">
-  <p class="eyebrow">Primeros pasos</p>
   <h2 id="bienvenida-titulo">Todavía no registraste donaciones</h2>
   <p>Llevá tu donación al depósito de DonaTrack. Cuando la administración la registre, vas a ver acá su estado y a quién llegó, y empezás a sumar impacto, avanzar en tus misiones y ganar insignias.</p>
-  <p><a class="text-link" href="/#como-funciona">Cómo funciona DonaTrack →</a> · <a class="text-link" href="/galeria">Ver entregas que ya llegaron →</a></p>
+  <p><a class="text-link" href="/en-construccion">Cómo funciona DonaTrack →</a> · <a class="text-link" href="/galeria">Ver entregas que ya llegaron →</a></p>
 </section>
 {{/if}}
 <section class="metric-grid">
-  <article class="metric-card"><span>Donaciones</span><strong>{{profile.donations}}</strong><small>{{#if sinDonaciones}}Todavía ninguna{{else}}Según perfil de incentivos{{/if}}</small></article>
+  <article class="metric-card"><span>Donaciones</span><strong>{{profile.donations}}</strong>{{#if sinDonaciones}}<small>Todavía ninguna</small>{{/if}}</article>
   <article class="metric-card metric-green"><span>Impacto acumulado</span><strong>{{profile.points}}</strong><small>Categoría: {{profile.level}}</small></article>
   <article class="metric-card metric-blue"><span>Misiones</span><strong>{{missions.length}}</strong><small>{{#if misionesPorEmpezar}}Disponibles para empezar{{else}}Progreso del período{{/if}}</small></article>
   <article class="metric-card metric-violet"><span>Insignias</span><strong>{{badges.length}}</strong><small>En tu vitrina</small></article>
 </section>
 <section class="surface-card section-block">
-  <div class="section-heading"><div><p class="eyebrow">Actividad</p><h2>Mis aportes recientes</h2></div></div>
+  <div class="section-heading"><div><h2>Mis donaciones en depósito</h2></div></div>
   <a class="text-link" href="/donante/donaciones">Ver todas mis donaciones →</a>
-  {{#if profile.donationHistory.length}}<ul class="data-list">{{#each profile.donationHistory}}<li><div><strong>{{subcategoria}}</strong><small>{{#each bienes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}} · {{organizacion}}</small></div><time class="muted">{{fechaIngreso}}</time></li>{{/each}}</ul>
-  {{else if errors.profile}}<div class="empty-state compact">No se pudo cargar el historial de aportes.</div>
-  {{else}}<div class="empty-state compact"><strong>Todavía no registraste donaciones.</strong><span>Cuando lleves una al depósito, la vas a ver acá con su estado.</span></div>{{/if}}
+  {{#if donacionesEnDeposito.length}}<ul class="data-list">{{#each donacionesEnDeposito}}<li><div><strong><a class="text-link" href="/donante/donaciones/{{id}}">{{descripcion}}</a></strong><small>{{subcategoriaNombre}} · {{cantidadTexto}}</small></div><time class="muted">Ingresó el {{fechaIngresoTexto}}</time></li>{{/each}}</ul>
+  {{#if hayMasEnDeposito}}<p class="muted"><a class="text-link" href="/donante/donaciones?estado=EN_DEPOSITO">Ver todas las que están en depósito →</a></p>{{/if}}
+  {{else if errorEnDeposito}}<div class="empty-state compact">{{errorEnDeposito}}</div>
+  {{else}}<div class="empty-state compact"><strong>No tenés donaciones en el depósito en este momento.</strong><span>Las que ya se asignaron o entregaron están en "Ver todas mis donaciones".</span></div>{{/if}}
 </section>
 
 {{> incentivos}}

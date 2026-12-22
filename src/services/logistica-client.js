@@ -25,6 +25,20 @@ async function llamar(req, path, opciones, mensajes) {
   }
 }
 
+/**
+ * Traduce un error de GraphQL a status y texto para la pantalla. Spring GraphQL clasifica cada
+ * error (extensions.classification); los INTERNAL_ERROR traen un texto técnico ("INTERNAL_ERROR
+ * for <id>") que nunca se muestra: se usa el mensaje de la acción.
+ */
+export function errorGraphQL(error, mensajeFallback) {
+  const clasificacion = error?.extensions?.classification;
+  const mensaje = typeof error?.message === "string" ? error.message.trim() : "";
+  const tecnico = !mensaje || /^INTERNAL_ERROR\b/i.test(mensaje) || clasificacion === "INTERNAL_ERROR";
+  const status = { NOT_FOUND: 404, BAD_REQUEST: 422, FORBIDDEN: 403, UNAUTHORIZED: 401 }[clasificacion]
+    ?? (tecnico ? 500 : 422);
+  return { status, mensajeUsuario: tecnico ? mensajeFallback : mensaje };
+}
+
 async function consultarGraphQL(req, nombreOperacion, query, variables, mensajeFallback) {
   try {
     const respuesta = await apiRequest(req, "logistica", "/graphql", {
@@ -33,11 +47,10 @@ async function consultarGraphQL(req, nombreOperacion, query, variables, mensajeF
     });
     const primerError = respuesta?.errors?.[0];
     if (primerError) {
-      throw new ApiError(primerError.message || mensajeFallback, {
-        status: 422,
-        data: respuesta.errors,
-        mensajeUsuario: primerError.message || mensajeFallback,
-      });
+      const { status, mensajeUsuario } = errorGraphQL(primerError, mensajeFallback);
+      const error = new ApiError(primerError.message || mensajeFallback, { status, data: respuesta.errors, mensajeUsuario });
+      error.desdeGraphQL = true; // ya trae su mensaje para la pantalla
+      throw error;
     }
     if (!respuesta?.data || respuesta.data[nombreOperacion] === undefined) {
       throw new ApiError(mensajeFallback, {
@@ -51,10 +64,8 @@ async function consultarGraphQL(req, nombreOperacion, query, variables, mensajeF
     if (error instanceof ApiError) {
       if (error.status === 0) {
         error.mensajeUsuario = MENSAJE_NO_DISPONIBLE;
-      } else if (!esLimiteExcedido(error)) {
-        if (error.status !== 422) {
-          error.mensajeUsuario = mensajeFallback;
-        }
+      } else if (!esLimiteExcedido(error) && !error.desdeGraphQL) {
+        error.mensajeUsuario = mensajeFallback;
       }
     }
     throw error;
@@ -95,7 +106,8 @@ export function listarCamiones(req) {
         activo
         latitud
         longitud
-        rutaActiva { id patenteCamion }
+        ultimaActualizacionUbicacion
+        rutaActiva { id patenteCamion fechaHoraInicio }
       }
     }`,
     {},
@@ -195,7 +207,7 @@ export function obtenerEntrega(req, id) {
     }`,
     { id: String(id) },
     "No se pudo cargar la entrega.",
-    () => llamar(req, `/entregas/${segmento(id)}`, {}, "No se pudo cargar la entrega."),
+    () => llamar(req, `/entregas/${segmento(id)}`, {}, { 404: "No existe esa entrega.", default: "No se pudo cargar la entrega." }),
   );
 }
 
@@ -242,4 +254,39 @@ export async function entregaEnTrasladoDeDonacion(req, donacionId) {
   );
   
   return propias.at(-1) ?? null;
+}
+
+/* ---------- Seguimiento público ---------- */
+
+/**
+ * Entregas de una donación, con historial y fecha de creación (por REST: el tipo GraphQL no trae
+ * el historial). Es un GET público: lo usa /seguimiento sin sesión.
+ */
+export function entregasDeDonacion(req, donacionId) {
+  return llamar(
+    req,
+    `/entregas?donacionId=${encodeURIComponent(donacionId)}`,
+    {},
+    "No se pudo consultar el recorrido de la donación.",
+  );
+}
+
+/** Ubicación del camión que lleva la entrega; 404 si la entrega no está en traslado. */
+export function ubicacionCamionDeEntrega(req, entregaId) {
+  return llamar(
+    req,
+    `/entregas/${segmento(entregaId)}/ubicacion-camion`,
+    {},
+    { 404: "El camión ya no está en camino.", default: "No se pudo consultar la ubicación del camión." },
+  );
+}
+
+/** Simulador de la demo: ubica un camión en un punto del mapa (PUT /camiones/{patente}/ubicacion). */
+export function actualizarUbicacion(req, patente, { latitud, longitud }) {
+  return llamar(
+    req,
+    `/camiones/${segmento(patente)}/ubicacion`,
+    { method: "PUT", body: { latitud, longitud } },
+    { 404: "El camión ya no existe.", default: "No se pudo mover el camión." },
+  );
 }

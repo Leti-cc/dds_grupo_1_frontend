@@ -10,10 +10,23 @@
 
   {{> donaciones-tabs}}
 
-  <aside class="hint" data-hint="ingreso-importar" aria-label="Ayuda" hidden>
-    <p>Los archivos grandes (más de 10.000 filas) pueden tardar un par de minutos. Mientras se importa, no cierres ni recargues la página.</p>
-    <button class="hint-close" type="button" aria-label="Cerrar ayuda" data-hint-close><span aria-hidden="true">×</span></button>
-  </aside>
+
+  {{#if errorEstado}}<p class="notice notice-error" role="alert">{{errorEstado}}</p>{{/if}}
+
+  {{#if progreso}}
+  <section class="surface-card section-block resultado-importacion" aria-labelledby="progreso-importacion-titulo" data-importacion-en-curso>
+    <div class="notice notice-info" role="status">
+      <strong id="progreso-importacion-titulo"><span class="button-spinner" aria-hidden="true"></span> Importando donantes: {{progreso.procesadosTexto}} de {{progreso.totalTexto}} filas ({{progreso.porcentaje}}%)</strong>
+      <p>Cada donante nuevo recibe su cuenta y sus credenciales por mail, así que un archivo grande tarda varios minutos. Podés salir de esta página: la importación sigue igual y el resultado queda acá.</p>
+    </div>
+    <progress class="importacion-progreso" max="{{progreso.total}}" value="{{progreso.procesados}}" aria-labelledby="progreso-importacion-titulo"></progress>
+    <div class="metric-grid metricas-importacion">
+      <article class="metric-card metric-green"><span>Creados</span><strong>{{progreso.creados}}</strong></article>
+      <article class="metric-card metric-blue"><span>Actualizados</span><strong>{{progreso.actualizados}}</strong></article>
+      <article class="metric-card"><span>Con error</span><strong>{{progreso.cantidadErrores}}</strong></article>
+    </div>
+  </section>
+  {{/if}}
 
   {{#if resultado}}
   <section class="surface-card section-block resultado-importacion" aria-labelledby="resultado-importacion-titulo">
@@ -53,7 +66,7 @@
           <p class="archivo-elegido" id="archivo-elegido" hidden></p>
         </div>
         <div class="notice notice-info" id="importando" role="status" hidden>
-          <span class="button-spinner" aria-hidden="true"></span> Importando donantes… Los archivos grandes pueden tardar un par de minutos. No cierres ni recargues esta página.
+          <span class="button-spinner" aria-hidden="true"></span> Subiendo el archivo…
         </div>
         <div class="acciones-form">
           <a class="button button-outline" href="/plantillas/donantes-plantilla.csv" download>Descargar plantilla</a>

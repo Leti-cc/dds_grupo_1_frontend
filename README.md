@@ -25,7 +25,7 @@ incentivos, Plus Jakarta Sans/Inter y layouts responsive.
 Incluye las seis vistas diagramadas en la entrega 1:
 
 - Portal público con indicadores y entregas recientes (`/`).
-- Seguimiento público de una entrega (`/seguimiento`).
+- Seguimiento de una donación por código de seguimiento (`/seguimiento?codigo=K7Q2M9XD4P`). El código es aleatorio (lo genera `servicio-donaciones`), llega en los mails y figura en el detalle de la donación; requiere iniciar sesión (después del login se vuelve al seguimiento). La persona donante ve la lista de sus donaciones en curso y solo accede a sus códigos; la entidad, a los de sus donaciones asignadas; administración, a todos.
 - Ingreso OIDC con Keycloak y autorización por rol (`/login`).
 - Panel de donante con perfil, misiones, insignias y ranking (`/donante`).
 - Panel de entidad con necesidades y entregas en curso (`/entidad`).
@@ -154,8 +154,8 @@ servicio de autenticación, usar `AUTH_DEV_BYPASS=true`: con el bypass, la vista
 la entidad acepta `?entidadId=4` en la URL (sin el bypass, el id sale solo de la
 sesión y la entidad no puede ver donaciones de otra).
 
-El ranking se calcula de noche y el front no tiene un botón para recalcularlo.
-Para la demo se dispara a mano con `POST /api/asignaciones/ejecuciones`.
+El ranking lo calcula solo el backend cada 30 segundos (`donaciones.asignacion.cron`): una donación
+nueva aparece con su sugerencia al recargar **Pendientes de asignación**.
 
 Limitaciones actuales, documentadas en `docs/coordinacion-flujo-5.md`:
 
@@ -166,7 +166,7 @@ Limitaciones actuales, documentadas en `docs/coordinacion-flujo-5.md`:
 
 Preparación: `servicio-donaciones` levantado (rama `Franco/Asignacion`), con donaciones en depósito y entidades con necesidades activas.
 
-1. Calcular los rankings con Postman: `POST {DONACIONES_API_URL}/api/asignaciones/ejecuciones`.
+1. Esperar unos segundos a que el backend calcule las sugerencias (corre cada 30 segundos).
 2. Ir a **Donaciones → Pendientes de asignación**, tocar **Ver ranking** en una donación y **Asignar** a una entidad del ranking. Confirmar en el diálogo.
 3. En **Todas las donaciones**, filtrar por "Asignada" y ver la donación con su entidad.
 4. En **Logística → Entregas y rutas**, ver la entrega nueva que generó la asignación.

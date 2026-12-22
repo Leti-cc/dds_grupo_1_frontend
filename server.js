@@ -80,6 +80,7 @@ app.use(donorRoutes);
 app.use("/entidad", requireRole("ENTIDAD"));
 app.use(entityRoutes);
 app.use("/administracion", requireRole("ADMIN"));
+app.use("/admin/rankings", requireRole("ADMIN"));
 app.use(adminRoutes);
 app.use("/admin/logistica", requireRole("ADMIN"), logisticaRoutes);
 app.use("/admin/categorias", requireRole("ADMIN"), categoriasRoutes);

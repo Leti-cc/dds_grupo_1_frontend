@@ -6,10 +6,6 @@
 
   {{> logistica-tabs}}
 
-  <aside class="hint" data-hint="logistica-camiones" aria-label="Ayuda" hidden>
-    <p>Acá gestionás la flota. Si un camión en ruta tiene un problema (choque, avería), podés darlo de baja: sus entregas en camino quedan como no recibidas y se avisa a la entidad y al donante.</p>
-    <button class="hint-close" type="button" aria-label="Cerrar ayuda" data-hint-close><span aria-hidden="true">×</span></button>
-  </aside>
 
   {{#if servicioNoDisponible}}{{> logistica-no-disponible url="/admin/logistica/camiones"}}{{/if}}
   {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
@@ -37,8 +33,8 @@
             <td role="cell" data-label="Capacidad de carga (kg)">{{cargaTexto}}</td>
             <td role="cell" data-label="Volumen (m³)">{{volumenTexto}}</td>
             <td role="cell" data-label="Altura (m)">{{alturaTexto}}</td>
-            <td role="cell" data-label="Estado">{{#if enRuta}}<span class="tag tag-blue">En ruta</span>{{else}}<span class="tag tag-green">Disponible</span>{{/if}}</td>
-            <td role="cell" data-label="Última ubicación">{{ultimaUbicacion}}</td>
+            <td role="cell" data-label="Estado"><span class="tag {{estadoRuta.clase}}">{{estadoRuta.texto}}</span></td>
+            <td role="cell" data-label="Última ubicación"><div>{{ubicacionTexto}}<small>{{ubicacionActualizada}}</small></div></td>
             <td role="cell" data-label="Acciones">
               <div class="table-actions">
                 <a class="button button-outline button-small" href="/admin/logistica/camiones/{{patenteUrl}}/editar" aria-label="Editar camión {{patente}}">Editar</a>
@@ -57,8 +53,8 @@
 
   {{#each camiones}}
   <dialog class="dialog" id="baja-{{@index}}" aria-labelledby="baja-titulo-{{@index}}" aria-describedby="baja-texto-{{@index}}">
-    {{#if enRuta}}
-    <h2 id="baja-titulo-{{@index}}">Dar de baja en trayecto</h2>
+    {{#if conRuta}}
+    <h2 id="baja-titulo-{{@index}}">Dar de baja con ruta asignada</h2>
     <p id="baja-texto-{{@index}}">El camión {{patente}} tiene una ruta activa. Las entregas que lleva en camino quedan como <strong>no recibidas</strong> con este motivo y se avisa a la entidad, al donante y a la administración. Las que todavía no salieron vuelven a quedar pendientes para la próxima planificación.</p>
     <form class="form-stack" id="baja-form-{{@index}}" method="post" action="/admin/logistica/camiones/{{patenteUrl}}/baja">
       <label class="field"><span>Motivo</span>

@@ -14,6 +14,21 @@ export function requirePerfilCompleto(req, res, next) {
 }
 
 /**
+ * Página que exige sesión, con cualquier rol. Guarda la dirección pedida para volver a ella después
+ * de iniciar sesión (la usa el callback del login). ?volver=1 le avisa a /login que ese destino es
+ * de este pedido; el destino en sí nunca viaja en la URL, así nadie puede armar un link que
+ * redirija a otro sitio. Solo para páginas GET.
+ */
+export function requireSesion(req, res, next) {
+  if (AUTH_DEV_BYPASS || (req.session?.user && req.session.accessToken)) {
+    return next();
+  }
+  req.session.volverA = req.originalUrl;
+  req.flash({ type: "info", toast: "Iniciá sesión para ver el seguimiento de tus donaciones." });
+  return res.redirect("/login?volver=1");
+}
+
+/**
  * Renueva el access token de Keycloak antes de que venza, así las APIs nunca reciben un token expirado.
  * Va después de express-session y antes de las rutas.
  */

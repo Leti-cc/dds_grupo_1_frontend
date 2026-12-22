@@ -21,6 +21,7 @@
       <h2 id="mapa-lista-titulo">Camiones</h2>
       <ul class="mapa-leyenda" aria-label="Referencias del mapa">
         <li><span class="mapa-marker-ruta"><span class="mapa-glifo" aria-hidden="true">▶</span></span> En ruta</li>
+        <li><span class="mapa-marker-lista"><span class="mapa-glifo" aria-hidden="true">■</span></span> Lista para salir</li>
         <li><span class="mapa-marker-disponible"><span class="mapa-glifo" aria-hidden="true">✓</span></span> Disponible</li>
       </ul>
       <ul class="mapa-lista" data-mapa-lista aria-busy="true">
@@ -29,6 +30,31 @@
         <li class="skeleton mapa-skeleton" data-mapa-skeleton aria-hidden="true"></li>
       </ul>
       <div class="empty-state compact" data-mapa-vacio hidden><strong>Todavía no hay camiones.</strong><a class="button button-outline button-small" href="/admin/logistica/camiones">Ir a Camiones</a></div>
+
+      {{#if simulador}}
+      <div class="mapa-simulador" role="group" aria-labelledby="simulador-titulo">
+        <h3 id="simulador-titulo">Simular ubicación</h3>
+        <p class="field-hint">Modo demostración: ubica un camión en un lugar conocido, como si informara su GPS.</p>
+        {{#if simulador.error}}<p class="notice notice-error">{{simulador.error}}</p>{{/if}}
+        {{#if simulador.camiones.length}}
+        <form method="post" action="/admin/logistica/mapa/mover">
+          <label class="field"><span>Camión</span>
+            <select name="patente" required>
+              {{#each simulador.camiones}}<option value="{{patente}}">{{patente}}</option>{{/each}}
+            </select>
+          </label>
+          <label class="field"><span>Lugar</span>
+            <select name="lugar" required>
+              {{#each simulador.lugares}}<option value="{{clave}}">{{nombre}}</option>{{/each}}
+            </select>
+          </label>
+          <button class="button button-primary" type="submit" data-busy-text="Moviendo…">Mover camión</button>
+        </form>
+        {{else}}
+        <p class="muted">Cargá un camión para poder moverlo.</p>
+        {{/if}}
+      </div>
+      {{/if}}
     </section>
   </div>
 </div>

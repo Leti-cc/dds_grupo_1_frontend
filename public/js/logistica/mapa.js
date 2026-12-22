@@ -2,6 +2,7 @@
 import {
   diferenciar,
   etiquetaEstado,
+  presentacionEstado,
   textoActualizado,
   textoDetalleLista,
   textoIndicador,
@@ -40,17 +41,18 @@ const marcadores = new Map();
 const items = new Map();
 let ultimaActualizacion = null;
 
-function crearIcono(enRuta) {
+function crearIcono(estado) {
+  const { marcador, glifo } = presentacionEstado(estado);
   return L.divIcon({
-    className: `mapa-marker ${enRuta ? "mapa-marker-ruta" : "mapa-marker-disponible"}`,
-    html: `<span class="mapa-glifo" aria-hidden="true">${enRuta ? "▶" : "✓"}</span>`,
+    className: `mapa-marker ${marcador}`,
+    html: `<span class="mapa-glifo" aria-hidden="true">${glifo}</span>`,
     iconSize: [48, 48],
     iconAnchor: [24, 24],
     popupAnchor: [0, -18],
   });
 }
 
-const tituloMarcador = (camion) => `${camion.patente}: ${etiquetaEstado(camion.enRuta)}`;
+const tituloMarcador = (camion) => `${camion.patente}: ${etiquetaEstado(camion.estado)}`;
 
 /* ---------- Marcadores ---------- */
 
@@ -66,19 +68,19 @@ function crearPopup() {
 
 function pintarPopup(popup, camion) {
   popup.patente.textContent = camion.patente;
-  popup.estado.textContent = etiquetaEstado(camion.enRuta);
+  popup.estado.textContent = etiquetaEstado(camion.estado);
   popup.actualizado.textContent = textoActualizado(camion.ultimaActualizacion);
 }
 
 function crearMarcador(camion) {
   const popup = crearPopup();
   const marker = L.marker([camion.latitud, camion.longitud], {
-    icon: crearIcono(camion.enRuta),
+    icon: crearIcono(camion.estado),
     title: tituloMarcador(camion),
   })
     .bindPopup(popup.nodo)
     .addTo(mapa);
-  marcadores.set(camion.patente, { marker, popup, enRuta: camion.enRuta });
+  marcadores.set(camion.patente, { marker, popup, estado: camion.estado });
 }
 
 function actualizarMarcadores(camiones) {
@@ -95,10 +97,10 @@ function actualizarMarcadores(camiones) {
     }
     const actual = marcadores.get(camion.patente);
     actual.marker.setLatLng([camion.latitud, camion.longitud]);
-    if (actual.enRuta !== camion.enRuta) {
-      actual.enRuta = camion.enRuta;
+    if (actual.estado !== camion.estado) {
+      actual.estado = camion.estado;
       actual.marker.options.title = tituloMarcador(camion);
-      actual.marker.setIcon(crearIcono(camion.enRuta));
+      actual.marker.setIcon(crearIcono(camion.estado));
       // setIcon reutiliza el nodo del divIcon y no reescribe el title.
       actual.marker.getElement()?.setAttribute("title", tituloMarcador(camion));
     }
@@ -145,8 +147,8 @@ function actualizarLista(camiones) {
 
   camiones.forEach((camion) => {
     const item = items.get(camion.patente);
-    item.estado.className = `tag ${camion.enRuta ? "tag-blue" : "tag-green"}`;
-    item.estado.textContent = etiquetaEstado(camion.enRuta);
+    item.estado.className = `tag ${presentacionEstado(camion.estado).clase}`;
+    item.estado.textContent = etiquetaEstado(camion.estado);
     item.detalle.textContent = textoDetalleLista(camion);
     if (tieneCoordenadas(camion)) {
       item.boton.removeAttribute("aria-disabled");

@@ -53,9 +53,43 @@ test("vistaPaginacion arma los links conservando los filtros y se oculta con una
     texto: "Página 2 de 3",
     anterior: "/admin/donaciones/pendientes?subcategoriaId=3",
     siguiente: "/admin/donaciones/pendientes?subcategoriaId=3&page=3",
+    saltar: {
+      accion: "/admin/donaciones/pendientes",
+      ocultos: [{ nombre: "subcategoriaId", valor: "3" }],
+      parametro: "page",
+      actual: 2,
+      total: 3,
+    },
   });
   const ultima = vistaPaginacion({ pagina: 2, totalPaginas: 3 }, base);
   assert.equal(ultima.siguiente, null);
+});
+
+test("vistaPaginacion con otro parámetro y ancla (dos listas en la misma pantalla)", () => {
+  const vista = vistaPaginacion({ pagina: 0, totalPaginas: 2 }, "/administracion?page=4", { parametro: "flota", ancla: "#flota" });
+  assert.equal(vista.siguiente, "/administracion?page=4&flota=2#flota");
+  assert.equal(vista.saltar.accion, "/administracion#flota");
+  assert.deepEqual(vista.saltar.ocultos, [{ nombre: "page", valor: "4" }]);
+  assert.equal(vista.saltar.parametro, "flota");
+});
+
+test("resolverPaginaPedida: error solo si la página la escribió la persona", async () => {
+  const { resolverPaginaPedida, urlPaginaCorregida } = await import("../src/lib/asignaciones-vista.js");
+  // Páginas válidas o sin página: se muestra tal cual.
+  assert.equal(resolverPaginaPedida({}, 3), null);
+  assert.equal(resolverPaginaPedida({ page: "2" }, 3), null);
+  // Escrita a mano y válida: solo se limpia el ir=… de la URL.
+  assert.deepEqual(resolverPaginaPedida({ page: "2", ir: "page" }, 3), { pagina: 2, error: null });
+  // Escrita a mano y fuera de rango: error y a la última.
+  assert.deepEqual(resolverPaginaPedida({ page: "999", ir: "page" }, 3), { pagina: 3, error: "La página 999 no existe: hay 3 páginas." });
+  assert.deepEqual(resolverPaginaPedida({ page: "0", ir: "page" }, 1), { pagina: 1, error: "La página 0 no existe: hay 1 página." });
+  assert.deepEqual(resolverPaginaPedida({ page: "abc", ir: "page" }, 2), { pagina: 1, error: "Esa página no existe: hay 2 páginas." });
+  // Link viejo fuera de rango (no la escribió nadie): se corrige sin avisar.
+  assert.deepEqual(resolverPaginaPedida({ page: "5" }, 3), { pagina: 3, error: null });
+  // El ir de otra lista de la misma pantalla no cuenta.
+  assert.deepEqual(resolverPaginaPedida({ flota: "9", ir: "page" }, 2, "flota"), { pagina: 2, error: null });
+  assert.equal(urlPaginaCorregida("/administracion?page=9&ir=page&flota=2", "page", 3, "#h"), "/administracion?page=3&flota=2#h");
+  assert.equal(urlPaginaCorregida("/x?page=9&ir=page", "page", 1), "/x");
 });
 
 test("vistaPendiente arma el chip, la sugerencia y los links de la fila (F3)", () => {
@@ -134,6 +168,10 @@ test("vistaRanking sin coincidencias da una lista por algoritmo y detecta listas
     "Compatibilidad con necesidades",
     "Prioridad a entidades menos atendidas",
   ]);
+  assert.deepEqual(ranking.listas.map((lista) => lista.vacio), [
+    "Ninguna entidad tiene una necesidad activa de esta subcategoría.",
+    "Este algoritmo no sugirió entidades.",
+  ]);
   assert.equal(ranking.sinCandidatos, true);
 });
 
@@ -210,4 +248,16 @@ test("resultadoDeError decide el toast y el destino según el codigo del backend
   assert.deepEqual(resultadoDeError({ status: 404, mensajeUsuario: "x" }, destinos), { toast: TEXTO_YA_NO_EN_DEPOSITO, destino: "/lista" });
   assert.deepEqual(resultadoDeError({ status: 0, mensajeUsuario: "No disponible" }, destinos), { toast: "No disponible", destino: "/lista?donacion=1" });
   assert.equal(resultadoDeError(new TypeError("x"), destinos).toast, "No se pudo completar la acción.");
+});
+
+test("paginarLista corta la página pedida y la acota a la última", async () => {
+  const { paginarLista } = await import("../src/lib/asignaciones-vista.js");
+  const lista = Array.from({ length: 45 }, (_, i) => i + 1);
+  assert.deepEqual(paginarLista(lista, 1, 20).items, lista.slice(0, 20));
+  const ultima = paginarLista(lista, 3, 20);
+  assert.equal(ultima.totalPaginas, 3);
+  assert.deepEqual(ultima.items, [41, 42, 43, 44, 45]);
+  assert.equal(paginarLista(lista, 99, 20).pagina, 3);
+  assert.equal(paginarLista(lista, "abc", 20).pagina, 1);
+  assert.deepEqual(paginarLista([], 1, 20), { pagina: 1, totalPaginas: 1, items: [] });
 });

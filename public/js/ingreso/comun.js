@@ -1,33 +1,6 @@
 // JS del navegador para todo el flujo 3: solo interacción. Los datos llegan renderizados por el servidor.
-//  - Ayuda inicial descartable ([data-hint]), que queda recordada.
 //  - Foco en el resumen de errores cuando el formulario vuelve con errores (WCAG).
 //  - Estado de carga de la búsqueda de donantes (el backend recorre todos los donantes en memoria).
-
-const CLAVE_HINT = "donatrack.hint.";
-
-function hintCerrado(id) {
-  try {
-    return window.localStorage.getItem(CLAVE_HINT + id) === "cerrado";
-  } catch {
-    return false;
-  }
-}
-
-function recordarHintCerrado(id) {
-  try {
-    window.localStorage.setItem(CLAVE_HINT + id, "cerrado");
-  } catch {
-    // Sin almacenamiento disponible, la ayuda vuelve a aparecer en la próxima visita.
-  }
-}
-
-document.querySelectorAll("[data-hint]").forEach((hint) => {
-  hint.hidden = hintCerrado(hint.dataset.hint);
-  hint.querySelector("[data-hint-close]")?.addEventListener("click", () => {
-    hint.hidden = true;
-    recordarHintCerrado(hint.dataset.hint);
-  });
-});
 
 const resumenErrores = document.querySelector("#resumen-errores");
 if (resumenErrores) {

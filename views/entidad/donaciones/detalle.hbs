@@ -9,6 +9,7 @@
   {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
 
   {{#if donacion}}
+  {{> seguimiento-en-camino codigo=donacion.codigoSeguimiento enTraslado=donacion.enTraslado}}
   <div class="detalle-donacion">
     <section class="surface-card" aria-labelledby="datos-titulo">
       <h2 class="visually-hidden" id="datos-titulo">Datos de la donación</h2>
@@ -35,7 +36,6 @@
     <section class="surface-card timeline" aria-labelledby="linea-titulo">
       <h2 id="linea-titulo">Seguimiento de entrega</h2>
       {{> asignaciones-linea pasos=pasos}}
-      <p class="muted">El servicio todavía no informa la fecha de cada cambio de estado.</p>
     </section>
   </div>
 
@@ -66,7 +66,7 @@
       <input type="hidden" name="volver" value="{{volver}}">
       <p id="dlg-recibida-d">Subí hasta 3 fotos (JPG, PNG o WebP, máx. 5 MB cada una).</p>
       <label class="field"><span>Fotos de la donación</span>
-        <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple required></label>
+        <input id="fotos-recepcion" type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple required data-error="Subí al menos una foto de la donación."></label>
       <div class="dialog-actions">
         <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
         <button class="button button-primary" type="submit" data-busy-text="Enviando…">Confirmar</button>
@@ -80,7 +80,7 @@
       <input type="hidden" name="volver" value="{{volver}}">
       <p id="dlg-no-d">La administración va a revisar el caso.</p>
       <label class="field"><span>Motivo</span>
-        <textarea name="motivo" rows="3" maxlength="250" required placeholder="Ej.: nadie atendió en el horario"></textarea></label>
+        <textarea id="motivo-no-recibida" name="motivo" rows="3" maxlength="250" required data-error="Contanos qué pasó con la entrega." placeholder="Ej.: nadie atendió en el horario"></textarea></label>
       <div class="dialog-actions">
         <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
         <button class="button button-primary" type="submit" data-busy-text="Enviando…">Enviar</button>

@@ -1093,21 +1093,25 @@ h3 {
   font-size: clamp(27px, 4vw, 36px);
 }
 
+/* auto-fit: 3 o 4 tarjetas ocupan el ancho sin dejar una columna vacía, y en celular bajan solas. */
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 14px;
   margin: 24px 0;
 }
 
+/* Tarjeta compacta y centrada: etiqueta y número juntos, sin un cuadrado alto con el número en una esquina. */
 .metric-card {
   display: flex;
-  min-height: 140px;
+  min-width: 0;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 14px;
   border-top: 3px solid #2563eb;
+  text-align: center;
 }
 
 .metric-card > span {
@@ -1122,7 +1126,9 @@ h3 {
 }
 
 .metric-card > strong.metric-word {
+  max-width: 100%;
   font-size: 18px;
+  overflow-wrap: anywhere;
 }
 
 .metric-card > small {
@@ -1179,6 +1185,14 @@ h3 {
 
 .data-list li:last-child {
   border-bottom: 0;
+}
+
+/* Estado + botón a la derecha de una fila (Seguimiento: "Tus donaciones en curso"). */
+.data-list-acciones {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
 }
 
 .data-list li > div {
@@ -1668,12 +1682,11 @@ td small {
   }
 
   .metric-card {
-    min-height: 128px;
-    padding: 14px;
+    padding: 12px 10px;
   }
 
   .metric-card > strong {
-    font-size: 27px;
+    font-size: 26px;
   }
 
   .form-grid {
@@ -1703,7 +1716,6 @@ td small {
   }
 
   .delivery-grid,
-  .metric-grid,
   .form-grid {
     grid-template-columns: 1fr;
   }
@@ -1741,9 +1753,11 @@ td small {
 .badge-icon { width: 56px; height: 56px; }
 .help { position: relative; display: inline-grid; width: 48px; height: 48px; margin: -14px 0 -14px -10px; place-items: center; color: var(--primary); background: none; border: 0; }
 .help-dot { display: grid; width: 18px; height: 18px; place-items: center; background: var(--surface-selected); border-radius: 50%; font-size: 11px; font-weight: 700; }
-.help::after { position: absolute; z-index: 5; bottom: 85%; left: 0; width: 220px; padding: 8px 10px; color: #fff; background: var(--ink); border-radius: 8px; font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; opacity: 0; pointer-events: none; transition: opacity 150ms ease; content: attr(data-tip); }
-.help:hover::after, .help:focus-visible::after { opacity: 1; }
-.metric-card:nth-child(n+3) .help::after { right: 0; left: auto; }
+.help::after { position: absolute; z-index: 5; bottom: 85%; left: 50%; display: none; width: min(220px, 62vw); transform: translateX(-50%); padding: 8px 10px; color: #fff; background: var(--ink); border-radius: 8px; font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; opacity: 0; pointer-events: none; transition: opacity 150ms ease; content: attr(data-tip); }
+/* display:none mientras está oculto: si no, el globo ensancha la página en el celular aunque no se vea. */
+.help:hover::after, .help:focus-visible::after { display: block; opacity: 1; }
+/* Con las tarjetas centradas, el globo se centra sobre el "?"; en la columna de la derecha no puede salirse de la pantalla. */
+.metric-card:nth-child(even) .help::after { right: -10px; left: auto; transform: none; }
 
 /* ===== BASE COMPARTIDA: barra de progreso de navegación (public/js/app.js) ===== */
 .page-progress {
@@ -2028,8 +2042,45 @@ td small {
   font-size: 12px;
 }
 
-.field input[aria-invalid="true"] {
+/* Campo con error (servidor o public/js/validacion.js): borde rojo y mensaje debajo, en todos los tipos de campo. */
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
   border-color: var(--red);
+}
+
+.field input[aria-invalid="true"]:focus,
+.field select[aria-invalid="true"]:focus,
+.field textarea[aria-invalid="true"]:focus {
+  border-color: var(--red);
+  outline: 3px solid rgb(220 38 38 / 16%);
+}
+
+/* En un <label class="field"> el mensaje es un <span>: tiene que ir en su propio renglón. */
+.field-error {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.resumen-errores ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.resumen-errores a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.resumen-errores:focus {
+  outline: 3px solid rgb(220 38 38 / 25%);
+  outline-offset: 2px;
+}
+
+/* Dentro de un formulario (registro, dialogs, modales) el aviso ocupa todo el ancho y separa de los campos. */
+form > .resumen-errores {
+  grid-column: 1 / -1;
+  margin: 0 0 14px;
 }
 
 .field input[readonly] {
@@ -2607,6 +2658,51 @@ td small {
   opacity: 0.45;
 }
 
+/* "Ir a la página N": ocupa su propia fila debajo de Anterior / Siguiente. */
+.paginacion-saltar {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.paginacion-saltar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paginacion-saltar input[type="number"] {
+  width: 5.5em;
+  padding: 6px 8px;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  font: inherit;
+}
+
+/* Página inválida: el campo en rojo y un solo aviso, a la izquierda (sin repetir el mensaje al lado). */
+.paginacion-saltar input[aria-invalid="true"] {
+  border-color: var(--red);
+  outline-color: rgb(220 38 38 / 16%);
+}
+
+.paginacion-saltar > .resumen-errores {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .paginacion-saltar {
+    flex-wrap: wrap;
+  }
+
+  .paginacion-saltar > .resumen-errores {
+    flex-basis: 100%;
+  }
+}
+
 .detalle-donacion {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr);
@@ -3012,4 +3108,129 @@ td small {
   .topbar { flex-wrap: wrap; row-gap: 4px; }
   .topbar .main-nav { order: 3; width: 100%; flex-wrap: wrap; justify-content: center; }
   .topbar-actions { margin-left: auto; }
+}
+
+/* ---------- Camión con ruta planificada que todavía no salió ---------- */
+.mapa-marker-lista .mapa-glifo {
+  background: var(--violet);
+  border-radius: 50% 50% var(--radius-sm) var(--radius-sm);
+}
+
+/* ---------- Simulador de ubicación (solo con ENABLE_DEMO_TOOLS) ---------- */
+.mapa-simulador {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--outline);
+}
+
+.mapa-simulador form {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------- Seguimiento público ---------- */
+.seguimiento-mapa {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.seguimiento-mapa-canvas {
+  width: 100%;
+  height: 360px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline);
+}
+
+.seguimiento-en-camino {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--violet);
+}
+
+.seguimiento-en-camino h2 {
+  margin: 4px 0;
+}
+
+/* ---------- Login en dos paneles (donante / entidad) ---------- */
+.login-paneles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.login-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.login-panel .auth-social {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- Celular: texto largo y barras que no entran (revisado a 390 px) ---------- */
+
+/* Las pestañas (Donaciones, Logística) no se apilan ni se pisan: se desplazan de costado. */
+.subnav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subnav::-webkit-scrollbar {
+  display: none;
+}
+
+.subnav-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Correos, URLs y nombres largos cortan línea en vez de empujar el estado fuera de la tarjeta. */
+.data-list li > div,
+.data-list li strong,
+.data-list li small,
+.table-cards td {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .data-list li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .data-list li > div {
+    flex: 1 1 100%;
+  }
+
+  /* La tarjeta con un nombre (Organización) ocupa el ancho entero en vez de apretarse en media columna. */
+  .metric-card:has(> .metric-word) {
+    grid-column: 1 / -1;
+  }
+
+  .metric-card > strong.metric-word {
+    font-size: 16px;
+  }
+}
+
+/* Landing: la foto principal ya trae dibujada la tarjeta "+12.500". En el celular el recorte de la foto
+   cambia y la tarjeta HTML quedaba encima de la dibujada, corrida. Se muestra solo la de la foto. */
+@media (max-width: 650px) {
+  .visitor-collage-stat {
+    display: none;
+  }
+
+  .visitor-collage-main {
+    background-position: 80% center;
+  }
 }

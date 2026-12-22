@@ -94,7 +94,35 @@ export function marcarVencida(req, donacionId) {
   );
 }
 
+/** Entrega fallida -> En depósito: la donación vuelve a estar disponible para asignar. */
+export function retornarADeposito(req, donacionId) {
+  return llamar(
+    req,
+    `/api/donaciones/${segmento(donacionId)}`,
+    { method: "PATCH", body: { tipoEstado: "EN_DEPOSITO" } },
+    `No se pudo retornar al depósito la donación #${donacionId}.`,
+  );
+}
+
 /* ---------- Donaciones ---------- */
+
+/**
+ * Totales de los últimos 30 días para la landing (público, sin sesión):
+ * { dias, donacionesRealizadas, entidadesBeneficiadas }.
+ */
+export function obtenerEstadisticasPublicas(req) {
+  return llamar(req, "/api/estadisticas/publicas", {}, "No se pudieron cargar las estadísticas.");
+}
+
+/** Seguimiento público por código: no necesita sesión y no trae datos de la persona donante. */
+export function obtenerSeguimiento(req, codigo) {
+  return llamar(
+    req,
+    `/api/donaciones/seguimiento/${segmento(codigo)}`,
+    {},
+    "No se pudo consultar la donación.",
+  );
+}
 
 export function obtenerDonacion(req, donacionId) {
   return llamar(

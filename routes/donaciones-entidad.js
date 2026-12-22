@@ -5,7 +5,9 @@ import {
   conParametros,
   opcionesEstado,
   pasosLinea,
+  resolverPaginaPedida,
   textoCantidadDonaciones,
+  urlPaginaCorregida,
   vistaDonacion,
   vistaPaginacion,
 } from "../src/lib/asignaciones-vista.js";
@@ -92,10 +94,11 @@ router.get("/", async (req, res) => {
     });
   }
 
-  // Página fuera de rango (F5): a la última válida.
-  const ultima = Math.max(paginaDTO?.totalPaginas ?? 0, 1);
-  if (pagina > ultima) {
-    return res.redirect(conParametros(urlActual, { page: ultima > 1 ? ultima : null }));
+  // Página inexistente: a la última válida; si la escribió la persona, con un toast de error.
+  const corregida = resolverPaginaPedida(req.query, paginaDTO?.totalPaginas);
+  if (corregida) {
+    if (corregida.error) req.flash({ type: "error", toast: corregida.error });
+    return res.redirect(urlPaginaCorregida(req.originalUrl, "page", corregida.pagina));
   }
 
   const filas = (paginaDTO?.contenido ?? []).map((donacion) => ({

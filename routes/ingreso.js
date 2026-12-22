@@ -32,6 +32,7 @@ import {
   urlCargarDonacion,
   vistaDonante,
   vistaFilas,
+  vistaProgresoImportacion,
   vistaResultadoImportacion,
   vistaSegmentacion,
 } from "../src/lib/ingreso-vista.js";
@@ -299,19 +300,41 @@ router.post("/nueva/:donanteId", async (req, res) => {
 
 /* ====================== Importación masiva por CSV ====================== */
 
-function renderImportar(res, status, { error, resultado = null } = {}) {
+function renderImportar(res, status, { error, resultado = null, progreso = null, errorEstado = null } = {}) {
   return res.status(status).render("admin/ingreso/importar", {
     title: "Importar donantes · Donaciones",
     tab: "importar",
     errorArchivo: error,
+    errorEstado,
     resultado,
+    progreso,
     maxMb: Math.round(MAX_IMPORT_BYTES / (1024 * 1024)),
     maxBytes: MAX_IMPORT_BYTES,
     maxTexto: formatoTamanio(MAX_IMPORT_BYTES),
   });
 }
 
-router.get("/importar", (req, res) => renderImportar(res, 200, { resultado: res.locals.flash?.importacion ?? null }));
+// Con ?id= muestra el avance de una importación en segundo plano (la página se recarga sola mientras corre).
+router.get("/importar", async (req, res) => {
+  const id = typeof req.query.id === "string" && /^[\w-]{1,64}$/.test(req.query.id) ? req.query.id : null;
+  if (!id) {
+    return renderImportar(res, 200, { resultado: res.locals.flash?.importacion ?? null });
+  }
+  let estado;
+  try {
+    estado = await ingreso.estadoImportacion(req, id);
+  } catch (error) {
+    const errorEstado =
+      error.status === 404
+        ? "No encontramos esa importación. Si el servicio se reinició, el avance se perdió: revisá en la búsqueda de donantes qué filas entraron y volvé a subir el archivo (las que ya están solo se actualizan)."
+        : mensajeDe(error, "No se pudo consultar el avance de la importación.");
+    return renderImportar(res, error.status === 404 ? 404 : formErrorStatus(error), { errorEstado });
+  }
+  if (estado?.estado === "EN_CURSO") {
+    return renderImportar(res, 200, { progreso: vistaProgresoImportacion(estado) });
+  }
+  return renderImportar(res, 200, { resultado: vistaResultadoImportacion(estado) });
+});
 
 router.post("/importar", async (req, res) => {
   // Un poco más que el máximo del archivo: el multipart suma encabezados.
@@ -337,6 +360,12 @@ router.post("/importar", async (req, res) => {
     respuesta = await ingreso.importarDonantes(req, archivo);
   } catch (error) {
     return renderImportar(res, formErrorStatus(error), { error: mensajeDe(error, "No se pudo importar el archivo.") });
+  }
+
+  // El backend la procesa en segundo plano: se pasa a la página de avance.
+  if (respuesta?.id) {
+    req.flash({ type: "info", toast: "Archivo recibido. La importación sigue en segundo plano." });
+    return res.redirect(conParametros(URL_IMPORTAR, { id: respuesta.id }));
   }
 
   const resultado = vistaResultadoImportacion(respuesta);

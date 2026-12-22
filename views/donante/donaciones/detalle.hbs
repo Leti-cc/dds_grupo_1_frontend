@@ -9,6 +9,7 @@
   {{#if errorCarga}}<p class="notice notice-error" role="alert">{{errorCarga}}</p>{{/if}}
 
   {{#if donacion}}
+  {{> seguimiento-en-camino codigo=donacion.codigoSeguimiento enTraslado=donacion.enTraslado}}
   <div class="detalle-donacion">
     <section class="surface-card" aria-labelledby="datos-titulo">
       <h2 class="visually-hidden" id="datos-titulo">Datos de la donación</h2>
@@ -35,7 +36,6 @@
     <section class="surface-card timeline" aria-labelledby="linea-titulo">
       <h2 id="linea-titulo">Seguimiento de entrega</h2>
       {{> asignaciones-linea pasos=pasos}}
-      <p class="muted">El servicio todavía no informa la fecha de cada cambio de estado.</p>
     </section>
   </div>
 

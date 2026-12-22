@@ -18,6 +18,8 @@
         <div><dt>Donante</dt><dd>{{donacion.donanteNombre}}</dd></div>
         <div><dt>Entidad asignada</dt><dd>{{#if donacion.entidadNombre}}{{donacion.entidadNombre}}{{else}}—{{/if}}</dd></div>
         <div><dt>Fecha de ingreso</dt><dd>{{donacion.fechaIngresoTexto}}</dd></div>
+        {{#if donacion.justificacionFallo}}<div><dt>Motivo de la entrega fallida</dt><dd>{{donacion.justificacionFallo}}</dd></div>{{/if}}
+        {{#if donacion.codigoSeguimiento}}<div><dt>Código de seguimiento</dt><dd><a class="text-link" href="/seguimiento?codigo={{donacion.codigoSeguimiento}}">{{donacion.codigoSeguimiento}}</a></dd></div>{{/if}}
       </dl>
 
       {{#if donacion.items.length}}
@@ -31,13 +33,31 @@
       {{/if}}
 
       {{#if hrefAsignar}}<div class="panel-acciones"><a class="button button-primary" href="{{hrefAsignar}}">Ir a asignar →</a></div>{{/if}}
+      {{#if puedeRetornar}}
+      <div class="panel-acciones">
+        <p class="muted">La entrega no se pudo concretar. Cuando la donación esté de nuevo en el depósito, retornala para volver a asignarla.</p>
+        <button class="button button-primary" type="button" data-dialog-open="retornar-{{id}}">Retornar al depósito</button>
+      </div>
+      {{/if}}
     </section>
 
     <section class="surface-card timeline" aria-labelledby="linea-titulo">
       <h2 id="linea-titulo">Estado de la donación</h2>
       {{> asignaciones-linea pasos=pasos}}
-      <p class="muted">El servicio todavía no informa la fecha de cada cambio de estado.</p>
     </section>
   </div>
   {{/if}}
 </div>
+{{#if puedeRetornar}}{{#with donacion}}
+<dialog class="dialog" id="retornar-{{id}}" aria-labelledby="retornar-{{id}}-titulo" aria-describedby="retornar-{{id}}-texto">
+  <h2 id="retornar-{{id}}-titulo">Retornar al depósito</h2>
+  <p id="retornar-{{id}}-texto">¿Retornar al depósito la donación #{{id}} ({{descripcion}})? Va a quedar sin entidad asignada y volverá a la lista de pendientes para asignarla de nuevo.</p>
+  <form class="dialog-actions" method="post" action="/admin/donaciones/{{id}}/retornar">
+    <input type="hidden" name="volver" value="{{@root.volverDetalle}}">
+    <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+    <button class="button button-primary" type="submit" data-busy-text="Retornando…">Retornar al depósito</button>
+  </form>
+</dialog>
+{{/with}}
+<script type="module" src="/js/logistica/modales.js"></script>
+{{/if}}

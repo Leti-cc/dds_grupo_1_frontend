@@ -1,0 +1,20 @@
+<section class="page-heading dashboard-heading">
+  <div><p class="eyebrow">Administración · Rankings</p><h1>Rankings</h1><p class="lead">Podio mensual de donantes según las misiones cumplidas.</p></div>
+</section>
+{{#if errors.rankingPeriods}}<p class="notice notice-error">{{errors.rankingPeriods}}</p>{{/if}}
+<section class="surface-card section-block" aria-labelledby="ranking-titulo">
+  <div class="section-heading"><div><h2 id="ranking-titulo">Ranking mensual de donantes</h2></div></div>
+  <form class="inline-form" method="get" action="/admin/rankings">
+    <label class="field grow"><span>Período</span><select name="periodo">
+      <option value="ultimo" {{selectedIf "ultimo" rankingPeriod}}>Último período procesado</option>
+      {{#each rankingPeriods}}<option value="{{this}}" {{selectedIf this ../rankingPeriod}}>{{this}}</option>{{/each}}
+    </select></label>
+    <button class="button button-outline" type="submit">Consultar</button>
+  </form>
+  {{#if errors.ranking}}<p class="notice notice-error" role="alert">{{errors.ranking}}</p>
+  {{else if ranking}}
+    <p class="section-description">Podio de {{ranking.periodoMes}}. Se ordena por misiones cumplidas durante el mes.</p>
+    {{#if ranking.losDestacados.length}}<ol class="data-list">{{#each ranking.losDestacados}}<li><div><strong>#{{puesto}} · {{nombreUsuario}}</strong><small>{{misionesLogradas}} misiones cumplidas</small></div><span class="tag tag-violet">Puesto {{puesto}}</span></li>{{/each}}</ol>
+    {{else}}<div class="empty-state compact">No hubo donantes con actividad para este período.</div>{{/if}}
+  {{else}}<div class="empty-state compact">Todavía no hay rankings procesados.</div>{{/if}}
+</section>

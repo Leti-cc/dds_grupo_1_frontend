@@ -1,3 +1,5 @@
+import { validarCampos } from './validacion.js';
+
 const form = document.querySelector('#entity-register-form');
 if (form) {
   const panels = [...form.querySelectorAll('[data-register-step]')];
@@ -5,7 +7,17 @@ if (form) {
   const previous = form.querySelector('[data-register-prev]');
   const next = form.querySelector('[data-register-next]');
   const submit = form.querySelector('[data-register-submit]');
+  const password = form.querySelector('[name="password"]');
+  const passwordConfirmation = form.querySelector('[name="passwordConfirmation"]');
   let current = 1;
+
+  // "Repetir contraseña" se valida en el paso 2, no recién al enviar el formulario.
+  function checkPasswords() {
+    const mismatch = passwordConfirmation.value !== '' && passwordConfirmation.value !== password.value;
+    passwordConfirmation.setCustomValidity(mismatch ? 'Las contraseñas no coinciden.' : '');
+  }
+  password.addEventListener('input', checkPasswords);
+  passwordConfirmation.addEventListener('input', checkPasswords);
 
   function showStep(step) {
     current = step;
@@ -23,13 +35,13 @@ if (form) {
     if (step === panels.length) fillSummary();
   }
 
+  // Mismo formato de error que el resto del sitio: campo en rojo y aviso arriba (public/js/validacion.js).
   function validateStep(step) {
+    if (step === 2) checkPasswords();
     const panel = panels[step - 1];
-    const invalid = [...panel.querySelectorAll('input, select')].find((input) => !input.checkValidity());
-    if (!invalid) return true;
+    if (validarCampos(panel, { form, incluirOcultos: true })) return true;
     showStep(step);
-    invalid.focus();
-    invalid.reportValidity();
+    form.querySelector('.resumen-errores')?.focus();
     return false;
   }
 
@@ -56,5 +68,7 @@ if (form) {
       if (!validateStep(step)) { event.preventDefault(); return; }
     }
   });
-  showStep(1);
+  // Si el servidor rechazó el registro, se vuelve al paso donde está el problema.
+  const initialStep = Number(form.dataset.initialStep);
+  showStep(initialStep >= 1 && initialStep <= panels.length ? initialStep : 1);
 }

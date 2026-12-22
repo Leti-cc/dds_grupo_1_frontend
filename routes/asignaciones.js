@@ -3,7 +3,9 @@ import {
   ESTADOS_DONACION,
   leerEstado,
   leerId,
+  leerOrden,
   leerPagina,
+  ORDENES,
   urlVolverSegura,
 } from "../src/lib/asignaciones-validacion.js";
 import {
@@ -13,7 +15,10 @@ import {
   pasosLinea,
   resultadoDeError,
   TEXTO_YA_NO_EN_DEPOSITO,
+  paginarLista,
+  resolverPaginaPedida,
   textoCantidadDonaciones,
+  urlPaginaCorregida,
   vistaDonacion,
   vistaPaginacion,
   vistaPendiente,
@@ -75,10 +80,20 @@ function noEncontrada(res) {
   });
 }
 
-/** Página pedida fuera de rango (F5): la última página válida, o null si está bien. */
-function paginaCorregida(pagina, paginaDTO) {
-  const ultima = Math.max(paginaDTO?.totalPaginas ?? 0, 1);
-  return paginaDTO && pagina > ultima ? ultima : null;
+/**
+ * Página inexistente: redirige a la última válida (o a la 1). Si la escribió la persona en
+ * "Ir a la página", además avisa con un toast de error. Devuelve true si redirigió.
+ */
+function corregirPagina(req, res, totalPaginas) {
+  const corregida = resolverPaginaPedida(req.query, totalPaginas);
+  if (!corregida) {
+    return false;
+  }
+  if (corregida.error) {
+    req.flash({ type: "error", toast: corregida.error });
+  }
+  res.redirect(urlPaginaCorregida(req.originalUrl, "page", corregida.pagina));
+  return true;
 }
 
 router.get("/", (req, res) => res.redirect(URL_PENDIENTES));
@@ -103,11 +118,8 @@ router.get("/pendientes", async (req, res) => {
     return res.redirect(urlLista);
   }
 
-  const corregida = paginaCorregida(pagina, lista.datos);
-  if (corregida) {
-    return res.redirect(
-      conParametros(req.originalUrl, { page: corregida > 1 ? corregida : null }),
-    );
+  if (lista.datos && corregirPagina(req, res, lista.datos.totalPaginas)) {
+    return;
   }
 
   const paginaDTO = lista.datos;
@@ -138,17 +150,29 @@ router.get("/pendientes", async (req, res) => {
 router.get("/todas", async (req, res) => {
   const estado = leerEstado(req.query.estado);
   const subcategoriaId = leerId(req.query.subcategoriaId);
-  const urlActual = conParametros(URL_TODAS, { estado, subcategoriaId });
+  const orden = leerOrden(req.query.orden);
+  // "recientes" es el orden por defecto: no se agrega a la URL.
+  const urlFiltros = conParametros(URL_TODAS, { estado, subcategoriaId, orden: orden === "recientes" ? null : orden });
 
   const [lista, subcategorias] = await Promise.all([
     cargarSeccion(() => donaciones.listarDonaciones(req, { estado, subcategoriaId })),
     cargarSubcategorias(req, subcategoriaId),
   ]);
 
-  const filas = (lista.datos ?? []).map((donacion) => ({
+  // GET /api/donaciones devuelve todo: se pagina acá, igual que "Mis donaciones" del donante.
+  // listarDonaciones ya las trae de la más reciente a la más antigua.
+  const todas = orden === "antiguas" ? [...(lista.datos ?? [])].reverse() : (lista.datos ?? []);
+  if (lista.datos && corregirPagina(req, res, Math.ceil(todas.length / donaciones.TAMANIO_PAGINA))) {
+    return;
+  }
+  const { pagina, totalPaginas, items } = paginarLista(todas, leerPagina(req.query.page), donaciones.TAMANIO_PAGINA);
+  const urlActual = conParametros(urlFiltros, { page: pagina > 1 ? pagina : null });
+
+  const filas = items.map((donacion) => ({
     ...vistaDonacion(donacion),
     hrefDetalle: conParametros(`${PREFIJO}${donacion.id}`, { volver: urlActual }),
     hrefAsignar: donacion.estado === "EN_DEPOSITO" ? conParametros(URL_PENDIENTES, { donacion: donacion.id }) : null,
+    puedeRetornar: donacion.estado === "ENTREGA_FALLIDA",
   }));
 
   res.render("admin/donaciones/todas", {
@@ -159,11 +183,14 @@ router.get("/todas", async (req, res) => {
     errorLista: lista.noDisponible ? undefined : lista.error,
     listaCargada: Boolean(lista.datos),
     donaciones: filas,
-    totalTexto: textoCantidadDonaciones(filas.length),
+    totalTexto: textoCantidadDonaciones(todas.length),
+    paginacion: vistaPaginacion({ pagina: pagina - 1, totalPaginas }, urlFiltros),
     filtroActivo: Boolean(estado) || subcategoriaId != null,
     estados: opcionesEstado(ESTADOS_DONACION, estado),
+    ordenes: Object.entries(ORDENES).map(([valor, texto]) => ({ valor, texto, seleccionado: valor === orden })),
     subcategorias: subcategorias.datos,
     urlQuitarFiltro: URL_TODAS,
+    volver: urlActual,
   });
 });
 
@@ -193,6 +220,9 @@ router.get("/:id", async (req, res) => {
     donacion: donacion && vistaDonacion(donacion),
     pasos: donacion && pasosLinea(donacion.estado, { desdeDeposito: true }),
     hrefAsignar: donacion?.estado === "EN_DEPOSITO" ? conParametros(URL_PENDIENTES, { donacion: id }) : null,
+    puedeRetornar: donacion?.estado === "ENTREGA_FALLIDA",
+    // Después de retornar se vuelve a este mismo detalle, que ya muestra "En depósito".
+    volverDetalle: conParametros(`${PREFIJO}${id}`, { volver }),
   });
 });
 
@@ -249,5 +279,32 @@ router.post("/:id/vencer", (req, res) =>
       (id) => `La donación #${id} se dio de baja correctamente.`,
   ),
 );
+
+// Entrega fallida -> En depósito (diagrama de estados): vuelve a la cola de pendientes y el job
+// de asignación le calcula un ranking nuevo en el próximo ciclo.
+// Sale bien o mal, vuelve a la pantalla de donde vino (detalle o "Todas") con un toast: ahí no hay
+// modal de ranking donde mostrar el error.
+router.post("/:id/retornar", async (req, res) => {
+  const id = leerId(req.params.id);
+  if (!id) {
+    return noEncontrada(res);
+  }
+  const volver = urlVolverSegura(req.body?.volver, PREFIJO, URL_TODAS);
+  try {
+    await donaciones.retornarADeposito(req, id);
+    req.flash({
+      type: "success",
+      toast: `La donación #${id} volvió al depósito. Su ranking se va a recalcular en unos segundos.`,
+    });
+  } catch (error) {
+    req.flash({
+      type: "error",
+      toast: error?.codigo === "TRANSICION_INVALIDA"
+        ? `La donación #${id} ya no está en "Entrega fallida".`
+        : mensajeDe(error, `No se pudo retornar al depósito la donación #${id}.`),
+    });
+  }
+  return res.redirect(volver);
+});
 
 export default router;

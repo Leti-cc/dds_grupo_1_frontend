@@ -75,17 +75,81 @@ export function conParametros(url, parametros) {
 /**
  * Paginado del partial paginacion.hbs. pagina viene del backend (desde 0);
  * el usuario ve las páginas desde 1. Con una sola página no se muestra.
+ *
+ * parametro: nombre del parámetro de la URL (una pantalla con dos listas usa uno distinto por
+ * lista). ancla: "#id" de la sección, para volver a ella al cambiar de página.
+ * saltar: datos del formulario "Ir a la página N" (GET a la misma ruta, con los filtros como
+ * campos ocultos y ir=<parametro> para saber que la página la escribió la persona).
  */
-export function vistaPaginacion({ pagina = 0, totalPaginas = 0 } = {}, urlBase) {
+export function vistaPaginacion({ pagina = 0, totalPaginas = 0 } = {}, urlBase, { parametro = "page", ancla = "" } = {}) {
   if (!(totalPaginas > 1)) {
     return null;
   }
   const actual = pagina + 1;
-  const enlace = (numero) => conParametros(urlBase, { page: numero > 1 ? numero : null });
+  const enlace = (numero) => `${conParametros(urlBase, { [parametro]: numero > 1 ? numero : null })}${ancla}`;
+  const url = new URL(urlBase, "http://bff.local");
   return {
     texto: `Página ${actual} de ${totalPaginas}`,
     anterior: actual > 1 ? enlace(actual - 1) : null,
     siguiente: actual < totalPaginas ? enlace(actual + 1) : null,
+    saltar: {
+      accion: `${url.pathname}${ancla}`,
+      ocultos: [...url.searchParams]
+        .filter(([nombre]) => nombre !== parametro && nombre !== "ir")
+        .map(([nombre, valor]) => ({ nombre, valor })),
+      parametro,
+      actual,
+      total: totalPaginas,
+    },
+  };
+}
+
+const primerValor = (valor) => (Array.isArray(valor) ? valor[0] : valor);
+
+/**
+ * Decide qué hacer con la página pedida en la URL antes de mostrar una lista paginada.
+ * Devuelve null si se puede mostrar tal cual, o { pagina, error } para redirigir:
+ * - pagina: la página a la que ir (la última si se pidió una mayor, la 1 si no es un número).
+ * - error: solo si la página la escribió la persona en "Ir a la página" (ir=<parametro>). Un link
+ *   viejo (por ejemplo, la última página quedó vacía después de asignar) se corrige sin avisar.
+ */
+export function resolverPaginaPedida(query, totalPaginas, parametro = "page") {
+  const texto = String(primerValor(query?.[parametro]) ?? "").trim();
+  const escrita = primerValor(query?.ir) === parametro;
+  const total = Math.max(Number(totalPaginas) || 0, 1);
+  const numero = /^\d{1,9}$/.test(texto) ? Number(texto) : NaN;
+  const valida = texto === "" || (numero >= 1 && numero <= total);
+
+  if (valida) {
+    // Página correcta escrita a mano: se redirige solo para sacar el ir=… de la URL.
+    return escrita ? { pagina: numero || 1, error: null } : null;
+  }
+  const paginas = total === 1 ? "hay 1 página" : `hay ${total} páginas`;
+  return {
+    pagina: numero > total ? total : 1,
+    error: escrita
+      ? Number.isNaN(numero) ? `Esa página no existe: ${paginas}.` : `La página ${numero} no existe: ${paginas}.`
+      : null,
+  };
+}
+
+/** URL de la redirección de resolverPaginaPedida: la actual con la página corregida y sin ir. */
+export function urlPaginaCorregida(urlActual, parametro, pagina, ancla = "") {
+  return `${conParametros(urlActual, { [parametro]: pagina > 1 ? pagina : null, ir: null })}${ancla}`;
+}
+
+/**
+ * Pagina en el front una lista que el backend devuelve entera. paginaPedida empieza en 1 y se
+ * acota a la última página (un link viejo no deja la tabla vacía).
+ */
+export function paginarLista(lista, paginaPedida, tamanio) {
+  const items = Array.isArray(lista) ? lista : [];
+  const totalPaginas = Math.max(Math.ceil(items.length / tamanio), 1);
+  const pagina = Math.min(Math.max(Number(paginaPedida) || 1, 1), totalPaginas);
+  return {
+    pagina,
+    totalPaginas,
+    items: items.slice((pagina - 1) * tamanio, pagina * tamanio),
   };
 }
 
@@ -119,6 +183,7 @@ export function vistaDonacion(donacion, hoy = new Date()) {
   const items = donacion.items ?? [];
   return {
     id: donacion.id,
+    codigoSeguimiento: donacion.codigoSeguimiento || null,
     descripcion: donacion.descripcion || `Donación #${donacion.id}`,
     subcategoriaNombre: donacion.subcategoriaNombre ?? SIN_DATO,
     cantidadTexto: formatoNumero(donacion.cantidadTotal),
@@ -128,6 +193,11 @@ export function vistaDonacion(donacion, hoy = new Date()) {
     estado: vistaEstado(donacion.estado),
     enDeposito: donacion.estado === "EN_DEPOSITO",
     enTraslado: donacion.estado === "EN_TRASLADO",
+    entregaFallida: donacion.estado === "ENTREGA_FALLIDA",
+    justificacionFallo:
+      typeof donacion.justificacionFallo === "string" && donacion.justificacionFallo.trim()
+        ? donacion.justificacionFallo.trim()
+        : null,
     fotos: String(donacion.fotoEntrega ?? "").split("|").map((url) => url.trim()).filter(Boolean),
     items: items.map((item) => vistaItem(item, hoy)),
     fotoEntrega: donacion.fotoEntrega || null,
@@ -137,7 +207,7 @@ export function vistaDonacion(donacion, hoy = new Date()) {
 /* ---------- Cola de pendientes y ranking ---------- */
 
 export const AYUDA_PENDIENTE =
-  "Entró después del último cálculo. Va a tener ranking después del cálculo de esta noche.";
+  "Entró después del último cálculo. Las sugerencias se calculan solas cada 30 segundos: recargá la página en un momento.";
 
 function chipRanking(ranking) {
   if (ranking?.estado !== "CALCULADO") {
@@ -178,6 +248,15 @@ const ETIQUETAS_LISTA = Object.freeze({
   PRIORIDAD_SUBATENDIDOS: "Prioridad a entidades menos atendidas",
 });
 
+const VACIO_LISTA = Object.freeze({
+  COMPATIBILIDAD_SEMANTICA: "Ninguna entidad tiene una necesidad activa de esta subcategoría.",
+});
+
+/** Texto de una lista del ranking sin entidades. */
+export function textoListaVacia(tipo) {
+  return VACIO_LISTA[tipo] ?? "Este algoritmo no sugirió entidades.";
+}
+
 /** Título en lenguaje humano de cada lista del ranking (F10): un algoritmo nuevo no rompe la vista. */
 export function etiquetaLista(tipo) {
   return ETIQUETAS_LISTA[tipo] ?? humanizar(tipo);
@@ -197,6 +276,7 @@ export function vistaRanking(rankingDTO) {
 
   const listas = (ranking.listas ?? []).map((lista, indice) => ({
     titulo: etiquetaLista(lista.tipo),
+    vacio: textoListaVacia(lista.tipo),
     idTitulo: `lista-${indice}`,
     candidatos: (lista.entidades ?? []).map((candidato) => ({
       posicion: candidato.posicion,

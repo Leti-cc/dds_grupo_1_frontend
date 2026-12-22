@@ -5,10 +5,6 @@
 
   {{> donaciones-tabs}}
 
-  <aside class="hint" aria-label="Ayuda">
-    <p>Los rankings se calculan cada noche. Elegí una donación para ver a qué entidades conviene asignarla.</p>
-  </aside>
-
   {{#if servicioNoDisponible}}{{> asignaciones-no-disponible url=urlReintento}}{{/if}}
   {{#if errorLista}}<p class="notice notice-error" role="alert">{{errorLista}}</p>{{/if}}
 

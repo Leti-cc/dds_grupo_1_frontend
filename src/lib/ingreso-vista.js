@@ -246,14 +246,24 @@ export const MAX_ERRORES_VISIBLES = 50;
  */
 export function vistaResultadoImportacion(resultado, maxErrores = MAX_ERRORES_VISIBLES) {
   const errores = Array.isArray(resultado?.errores) ? resultado.errores : [];
+  // El backend guarda solo los primeros errores: cantidadErrores trae el total real.
+  const cantidadErrores = resultado?.cantidadErrores ?? errores.length;
   const creados = resultado?.creados ?? 0;
   const actualizados = resultado?.actualizados ?? 0;
-  const procesados = resultado?.totalProcesados ?? creados + actualizados + errores.length;
-  const estado = errores.length === 0 ? "success" : creados + actualizados > 0 ? "info" : "error";
+  const procesados = resultado?.totalProcesados ?? creados + actualizados + cantidadErrores;
+  const fallida = resultado?.estado === "FALLIDA";
+  const estado = fallida
+    ? "error"
+    : cantidadErrores === 0
+      ? "success"
+      : creados + actualizados > 0
+        ? "info"
+        : "error";
   return {
     estado,
-    titulo:
-      estado === "success"
+    titulo: fallida
+      ? resultado?.mensaje || "La importación se interrumpió antes de terminar"
+      : estado === "success"
         ? "La importación terminó sin errores"
         : estado === "info"
           ? "La importación terminó con algunas filas rechazadas"
@@ -261,13 +271,30 @@ export function vistaResultadoImportacion(resultado, maxErrores = MAX_ERRORES_VI
     procesados: formatoNumero(procesados),
     creados: formatoNumero(creados),
     actualizados: formatoNumero(actualizados),
-    cantidadErrores: formatoNumero(errores.length),
-    hayErrores: errores.length > 0,
+    cantidadErrores: formatoNumero(cantidadErrores),
+    hayErrores: cantidadErrores > 0,
     errores: errores.slice(0, maxErrores).map((error) => ({
       linea: error.linea > 0 ? formatoNumero(error.linea) : "Archivo",
       motivo: error.motivo ?? "Motivo no informado",
     })),
-    erroresOmitidos: Math.max(errores.length - maxErrores, 0),
+    erroresOmitidos: Math.max(cantidadErrores - Math.min(errores.length, maxErrores), 0),
+  };
+}
+
+/** Importación en segundo plano todavía corriendo: barra de avance y contadores parciales. */
+export function vistaProgresoImportacion(estado) {
+  const total = Math.max(estado?.totalFilas ?? 0, 0);
+  const procesados = Math.min(estado?.totalProcesados ?? 0, total || Infinity);
+  return {
+    id: estado?.id,
+    total,
+    procesados,
+    porcentaje: total > 0 ? Math.floor((procesados / total) * 100) : 0,
+    totalTexto: formatoNumero(total),
+    procesadosTexto: formatoNumero(procesados),
+    creados: formatoNumero(estado?.creados ?? 0),
+    actualizados: formatoNumero(estado?.actualizados ?? 0),
+    cantidadErrores: formatoNumero(estado?.cantidadErrores ?? 0),
   };
 }
 

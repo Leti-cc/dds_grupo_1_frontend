@@ -11,9 +11,12 @@ export function necesitaCompletarPerfil(user) {
   return Boolean(user?.perfilPendiente) && user?.role === "DONANTE" && !user?.donanteId;
 }
 
-/** A dónde redirigir apenas termina el callback del login. */
-export function destinoTrasLogin(user) {
-  return necesitaCompletarPerfil(user) ? URL_COMPLETAR_PERFIL : getRoleRoute(user?.role);
+/**
+ * A dónde redirigir apenas termina el callback del login: a la página que había pedido sin sesión
+ * (volverA, ver requireSesion) o, si no había ninguna, al panel de su rol.
+ */
+export function destinoTrasLogin(user, volverA) {
+  return necesitaCompletarPerfil(user) ? URL_COMPLETAR_PERFIL : (volverA ?? getRoleRoute(user?.role));
 }
 
 /**

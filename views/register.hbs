@@ -6,7 +6,7 @@
     <header class="register-heading"><h1>Registro de entidad beneficiaria</h1><p>Completá los datos de tu organización para registrarla en DonaTrack.</p></header>
     <ol class="register-steps" aria-label="Pasos del registro"><li class="is-current" data-step-label="1"><span>1</span>Datos de la organización</li><li data-step-label="2"><span>2</span>Datos de contacto</li><li data-step-label="3"><span>3</span>Representante</li><li data-step-label="4"><span>4</span>Confirmación</li></ol>
     {{#if error}}<p class="notice notice-error" role="alert">{{error}}</p>{{/if}}
-    <form id="entity-register-form" method="post" action="/registro" novalidate>
+    <form id="entity-register-form" method="post" action="/registro" novalidate{{#if pasoInicial}} data-initial-step="{{pasoInicial}}"{{/if}}>
       <input type="hidden" name="_csrf" value="{{csrfToken}}">
       <fieldset class="register-panel" data-register-step="1"><legend class="visually-hidden">Datos de la organización</legend><div class="register-fields">
         <label class="field"><span>Nombre de la organización <span aria-hidden="true">*</span></span><input name="razonSocial" required minlength="3" maxlength="120" autocomplete="organization" placeholder="Ej: Comedor Esperanza" value="{{values.razonSocial}}"></label>

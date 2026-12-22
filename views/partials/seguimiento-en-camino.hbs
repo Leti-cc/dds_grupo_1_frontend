@@ -1,0 +1,11 @@
+{{!-- Código de seguimiento de la donación. Recibe codigo y enTraslado. Lo usan los detalles del donante y de la entidad. --}}
+{{#if codigo}}
+<section class="surface-card seguimiento-en-camino" aria-labelledby="codigo-seguimiento-titulo">
+  <div>
+    {{#if enTraslado}}<p class="eyebrow">En camino</p>{{/if}}
+    <h2 id="codigo-seguimiento-titulo">Código de seguimiento: {{codigo}}</h2>
+    <p class="muted">{{#if enTraslado}}Con este código cualquiera puede ver dónde está el camión, sin iniciar sesión.{{else}}Con este código podés consultar el estado de la donación sin iniciar sesión.{{/if}}</p>
+  </div>
+  <a class="button {{#if enTraslado}}button-primary{{else}}button-outline{{/if}}" href="/seguimiento?codigo={{codigo}}">{{#if enTraslado}}Ver el camión en el mapa{{else}}Ver seguimiento{{/if}}</a>
+</section>
+{{/if}}

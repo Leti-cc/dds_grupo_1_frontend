@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { opcionesCategoria, pasosIngreso, vistaDonante, vistaFilas, vistaResultadoImportacion, vistaSegmentacion } from "../src/lib/ingreso-vista.js";
+import { opcionesCategoria, pasosIngreso, vistaDonante, vistaFilas, vistaProgresoImportacion, vistaResultadoImportacion, vistaSegmentacion } from "../src/lib/ingreso-vista.js";
 
 test("pasosIngreso marca hecho, actual y pendiente", () => {
   const pasos = pasosIngreso(2, { 1: "/x" });
@@ -65,4 +65,22 @@ test("vistaSegmentacion y vistaResultadoImportacion", () => {
   assert.equal(r.errores.length, 50);
   assert.equal(r.erroresOmitidos, 10);
   assert.equal(vistaResultadoImportacion({ totalProcesados: 1, creados: 1, actualizados: 0, errores: [] }).estado, "success");
+});
+
+test("importación en segundo plano: avance y total real de errores", () => {
+  const avance = vistaProgresoImportacion({ id: "abc", estado: "EN_CURSO", totalFilas: 20000, totalProcesados: 2500, creados: 2400, actualizados: 90, cantidadErrores: 10 });
+  assert.equal(avance.porcentaje, 12);
+  assert.equal(avance.procesados, 2500);
+  assert.equal(avance.total, 20000);
+
+  // El backend guarda los primeros 500 errores pero informa el total.
+  const errores = Array.from({ length: 500 }, (_, i) => ({ linea: i + 2, motivo: "x" }));
+  const fin = vistaResultadoImportacion({ estado: "FINALIZADA", totalProcesados: 20000, creados: 18000, actualizados: 0, cantidadErrores: 2000, errores });
+  assert.equal(fin.estado, "info");
+  assert.equal(fin.hayErrores, true);
+  assert.equal(fin.erroresOmitidos, 1950);
+
+  const fallida = vistaResultadoImportacion({ estado: "FALLIDA", mensaje: "La importación se interrumpió: sin conexión", creados: 10, errores: [] });
+  assert.equal(fallida.estado, "error");
+  assert.match(fallida.titulo, /interrumpió/);
 });

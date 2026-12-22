@@ -41,6 +41,7 @@ test("una respuesta JSON llega parseada y va a la URL del contrato", async () =>
   assert.equal(llamadas[0].url, "http://localhost:8083/graphql");
   assert.equal(llamadas[0].init.method, "POST");
   assert.match(llamadas[0].init.body, /query Camiones/);
+  assert.match(llamadas[0].init.body, /ultimaActualizacionUbicacion/);
 });
 
 test("una respuesta text/plain llega como texto", async () => {

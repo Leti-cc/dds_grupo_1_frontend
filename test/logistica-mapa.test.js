@@ -11,7 +11,7 @@ import {
 } from "../public/js/logistica/mapa-datos.js";
 import logisticaRoutes from "../routes/logistica.js";
 import { leerPollingMs } from "../src/config.js";
-import { datosMapa } from "../src/lib/logistica-vista.js";
+import { datosMapa, vistaCamion } from "../src/lib/logistica-vista.js";
 
 const AHORA = new Date(2026, 10, 5, 12, 0, 0).getTime();
 const CAMION = {
@@ -28,19 +28,37 @@ const CAMION = {
 
 test("datosMapa devuelve solo los 5 campos del contrato del front", () => {
   assert.deepEqual(datosMapa([CAMION], AHORA), [
-    { patente: "AB123CD", latitud: -34.6, longitud: -58.4, enRuta: false, ultimaActualizacion: "hace 5 min" },
+    { patente: "AB123CD", latitud: -34.6, longitud: -58.4, estado: "DISPONIBLE", ultimaActualizacion: "hace 5 min" },
   ]);
 });
 
-test("datosMapa marca enRuta según rutaActiva", () => {
-  const [camion] = datosMapa([{ ...CAMION, rutaActiva: { id: "r1" } }], AHORA);
-  assert.equal(camion.enRuta, true);
+test("datosMapa distingue ruta planificada (lista para salir) de ruta iniciada (en ruta)", () => {
+  const [lista] = datosMapa([{ ...CAMION, rutaActiva: { id: "r1", fechaHoraInicio: null } }], AHORA);
+  assert.equal(lista.estado, "LISTA");
+  const [enRuta] = datosMapa([{ ...CAMION, rutaActiva: { id: "r1", fechaHoraInicio: "2026-11-05T11:00:00" } }], AHORA);
+  assert.equal(enRuta.estado, "EN_RUTA");
+});
+
+test("vistaCamion muestra los tres estados del camión", () => {
+  assert.equal(vistaCamion(CAMION, AHORA).estadoRuta.texto, "Disponible");
+  assert.equal(vistaCamion({ ...CAMION, rutaActiva: { id: "r1" } }, AHORA).estadoRuta.texto, "Lista para salir");
+  const enRuta = vistaCamion({ ...CAMION, rutaActiva: { id: "r1", fechaHoraInicio: "2026-11-05T11:00:00" } }, AHORA);
+  assert.equal(enRuta.estadoRuta.texto, "En ruta");
+  assert.equal(enRuta.conRuta, true);
+});
+
+test("vistaCamion muestra dónde está el camión y cuándo se actualizó", () => {
+  const enObelisco = vistaCamion({ ...CAMION, latitud: -34.6037, longitud: -58.3816 }, AHORA);
+  assert.equal(enObelisco.ubicacionTexto, "Obelisco");
+  assert.equal(enObelisco.ubicacionActualizada, "hace 5 min");
+  assert.equal(vistaCamion(CAMION, AHORA).ubicacionTexto, "-34.60000, -58.40000");
+  assert.equal(vistaCamion({ ...CAMION, latitud: null, longitud: null }, AHORA).ubicacionTexto, "Sin ubicación");
 });
 
 test("datosMapa conserva la falta de ubicación", () => {
   const sinDatos = { ...CAMION, latitud: null, longitud: undefined, ultimaActualizacionUbicacion: null };
   assert.deepEqual(datosMapa([sinDatos], AHORA), [
-    { patente: "AB123CD", latitud: null, longitud: null, enRuta: false, ultimaActualizacion: "Sin datos" },
+    { patente: "AB123CD", latitud: null, longitud: null, estado: "DISPONIBLE", ultimaActualizacion: "Sin datos" },
   ]);
 });
 
@@ -62,8 +80,9 @@ test("tieneCoordenadas exige latitud y longitud numéricas", () => {
 });
 
 test("arma los textos de estado y actualización", () => {
-  assert.equal(etiquetaEstado(true), "En ruta");
-  assert.equal(etiquetaEstado(false), "Disponible");
+  assert.equal(etiquetaEstado("EN_RUTA"), "En ruta");
+  assert.equal(etiquetaEstado("LISTA"), "Lista para salir");
+  assert.equal(etiquetaEstado("DISPONIBLE"), "Disponible");
   assert.equal(textoActualizado("hace 5 min"), "Actualizado hace 5 min");
   assert.equal(textoActualizado("Sin datos"), "Sin datos de actualización");
   assert.equal(textoDetalleLista({ latitud: null, longitud: null, ultimaActualizacion: "Sin datos" }), "Sin ubicación");
@@ -121,7 +140,7 @@ test("GET /mapa/datos responde JSON sin cache y solo con los campos permitidos",
   assert.equal(respuesta.status, 200);
   assert.equal(respuesta.headers.get("cache-control"), "no-store");
   const [camion] = await respuesta.json();
-  assert.deepEqual(Object.keys(camion).sort(), ["enRuta", "latitud", "longitud", "patente", "ultimaActualizacion"]);
+  assert.deepEqual(Object.keys(camion).sort(), ["estado", "latitud", "longitud", "patente", "ultimaActualizacion"]);
 });
 
 test("GET /mapa/datos responde 503 si el servicio no está disponible", async () => {

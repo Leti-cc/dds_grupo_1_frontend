@@ -1,6 +1,9 @@
 // JS del navegador: solo interacción. Los datos y las operaciones de negocio
 // los resuelve el servidor del front (Express) y llegan como HTML ya renderizado.
 
+// Errores de formulario con el mismo formato en todo el sitio (sin globos nativos del navegador).
+import "./validacion.js";
+
 const TOAST_DURATION_MS = 5000;
 const BUSY_TEXT_BY_FORM = {
   "login-form": "Conectando...",

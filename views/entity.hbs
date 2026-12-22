@@ -1,30 +1,21 @@
 <section class="page-heading dashboard-heading">
-  <div><p class="eyebrow">Espacio de entidad beneficiaria</p><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
-  <span class="tag tag-green">Datos desde los servicios</span>
+  <div><p class="eyebrow">Entidad · Panel</p><h1>Actividad de la organización</h1><p class="lead">Consultá las necesidades y el seguimiento de tus entregas.</p></div>
 </section>
 {{#if requiresAuth}}<p class="notice notice-info">{{authMessage}} <a href="/login">Ingresar</a></p>{{/if}}
 {{#unless requiresAuth}}
-<section class="surface-card entity-filter">
-  <form id="entity-filter-form" class="inline-form" method="get" action="/entidad">
-    <label class="field grow"><span>Identificador de entidad</span><input name="id" type="number" min="1" value="{{entityId}}" placeholder="ID asignado por DonaTrack"></label>
-    <button class="button button-outline" type="submit">Consultar</button>
-  </form>
-  <p class="field-hint">El ID se obtiene del perfil de la organización. Esta pantalla no inventa datos si la entidad no está configurada.</p>
-</section>
 {{#if entityId}}
   <section class="metric-grid">
-    <article class="metric-card"><span>Necesidades activas</span><strong>{{needs.length}}</strong><small>Recurso de necesidades</small></article>
-    <article class="metric-card metric-blue"><span>Entregas vinculadas</span><strong>—</strong><small>La API aún no informa entidadId</small></article>
-    <article class="metric-card metric-green"><span>Organización</span><strong class="metric-word">{{entityName}}</strong><small>{{entityAddress}}</small></article>
+    <article class="metric-card"><span>Necesidades activas</span><strong>{{needs.totalActivas}}</strong></article>
+    <article class="metric-card metric-blue"><span>Entregas en curso</span><strong>{{totalEnCurso}}</strong></article>
+    <article class="metric-card metric-green"><span>Organización</span><strong class="metric-word">{{entityName}}</strong></article>
   </section>
   {{#if errors.needs}}<p class="notice notice-error">{{errors.needs}}</p>{{/if}}
   {{#if errors.entities}}<p class="notice notice-error">{{errors.entities}}</p>{{/if}}
   {{#if errors.subcategories}}<p class="notice notice-error">{{errors.subcategories}}</p>{{/if}}
   <section class="dashboard-grid">
     <div class="surface-card">
-      <div class="section-heading"><div><p class="eyebrow">Abastecimiento</p><h2>Necesidades comunitarias</h2></div><button class="button button-primary button-small" type="button" data-action="toggle-need-form">Nueva necesidad</button></div>
+      <div class="section-heading"><div><h2 id="necesidades-titulo">Necesidades comunitarias</h2>{{#if needs.hayNecesidades}}<p class="contador">{{needs.totalTexto}}</p>{{/if}}</div><button class="button button-primary button-small" type="button" data-action="toggle-need-form">Nueva necesidad</button></div>
       <form id="need-form" class="form-stack form-panel" method="post" action="/entidad/necesidades" {{#unless formErrors.need}}hidden{{/unless}}>
-        <input type="hidden" name="entidadId" value="{{entityId}}">
         <label class="field"><span>Subcategoría</span><select name="subcategoriaId" required><option value="">Seleccioná una subcategoría</option>{{#each subcategories}}<option value="{{id}}" {{selectedIf id ../values.need.subcategoriaId}}>{{nombre}}</option>{{/each}}</select></label>
         <label class="field"><span>Descripción</span><input name="descripcion" required maxlength="250" placeholder="Qué necesita la organización" value="{{values.need.descripcion}}"></label>
         <label class="field"><span>Cantidad</span><input name="cantidad" type="number" min="1" required value="{{values.need.cantidad}}"></label>
@@ -34,18 +25,42 @@
         <p id="need-error" class="notice notice-error" role="alert" {{#unless formErrors.need}}hidden{{/unless}}>{{formErrors.need}}</p>
         <button class="button button-primary" type="submit">Guardar necesidad</button>
       </form>
-      {{#if needs.length}}
-        <div class="table-wrap"><table><thead><tr><th>Necesidad</th><th>Cantidad</th><th>Frecuencia</th><th>Estado</th></tr></thead><tbody>{{#each needs}}<tr><td><strong>{{subcategoriaNombre}}</strong><small>{{descripcion}}</small></td><td>{{cantidad}}</td><td>{{#if frecuencia}}{{frecuencia}} · {{tipoPeriodo}}{{else}}Extraordinaria{{/if}}</td><td><span class="tag {{#if activa}}tag-green{{else}}tag-neutral{{/if}}">{{#if activa}}Activa{{else}}Inactiva{{/if}}</span></td></tr>{{/each}}</tbody></table></div>
+      {{#if needs.hayNecesidades}}
+      <form class="filtros" method="get" action="/entidad#necesidades-titulo" aria-label="Filtrar necesidades">
+        <label class="field"><span>Estado</span>
+          <select name="necesidades">{{#each needs.opcionesFiltro}}<option value="{{valor}}"{{#if seleccionado}} selected{{/if}}>{{texto}}</option>{{/each}}</select>
+        </label>
+        <button class="button button-outline" type="submit">Filtrar</button>
+      </form>
+      {{/if}}
+      {{#if needs.necesidades.length}}
+        <div class="table-wrap"><table aria-labelledby="necesidades-titulo"><thead><tr><th>Necesidad</th><th>Cantidad</th><th>Frecuencia</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{{#each needs.necesidades}}<tr><td><strong>{{subcategoriaNombre}}</strong><small>{{descripcion}}</small></td><td>{{cantidad}}</td><td>{{#if frecuencia}}{{frecuencia}} · {{tipoPeriodo}}{{else}}Extraordinaria{{/if}}</td><td><span class="tag {{#if activa}}tag-green{{else}}tag-neutral{{/if}}">{{#if activa}}Activa{{else}}Satisfecha{{/if}}</span></td><td>{{#if puedeEliminar}}<button class="button button-outline button-small" type="button" data-dialog-open="{{dialogBaja}}" aria-label="Eliminar la necesidad {{subcategoriaNombre}}">Eliminar</button>{{else}}<span class="muted" title="Las necesidades satisfechas quedan como registro de lo recibido">—</span>{{/if}}</td></tr>{{/each}}</tbody></table></div>
+        {{> paginacion paginacion=needs.paginacion}}
       {{else if errors.needs}}<div class="empty-state compact">No se pudieron cargar las necesidades.</div>
+      {{else if needs.filtroActivo}}<div class="empty-state compact"><strong>No hay necesidades con ese estado.</strong><a class="text-link" href="/entidad#necesidades-titulo">Ver todas</a></div>
       {{else}}<div class="empty-state compact">No hay necesidades registradas para esta entidad.</div>{{/if}}
     </div>
     <div class="surface-card">
-      <div class="section-heading"><div><p class="eyebrow">Logística</p><h2>Entregas en curso</h2></div></div>
-      <div class="empty-state compact"><strong>Falta vincular entregas con la entidad.</strong><span>El endpoint de logística no devuelve entidadId. Se necesita ese dato o un endpoint de consulta por entidad.</span></div>
+      <div class="section-heading"><div><h2>Entregas en curso</h2></div></div>
+      {{#if entregasEnCurso.length}}<ul class="data-list">{{#each entregasEnCurso}}<li><div><strong><a class="text-link" href="/entidad/donaciones/{{id}}">{{descripcion}}</a></strong><small>{{subcategoriaNombre}} · {{cantidadTexto}}</small></div><span class="tag {{estado.clase}}">{{estado.texto}}</span></li>{{/each}}</ul>
+      <a class="text-link" href="/entidad/donaciones">Ver todas las donaciones asignadas →</a>
+      {{else if errorEnCurso}}<div class="empty-state compact">{{errorEnCurso}}</div>
+      {{else}}<div class="empty-state compact"><strong>No tenés entregas en camino.</strong><span>Cuando una donación asignada salga del depósito, la vas a ver acá.</span></div>{{/if}}
     </div>
   </section>
+  {{#each needs.necesidades}}{{#if puedeEliminar}}
+  <dialog class="dialog" id="{{dialogBaja}}" aria-labelledby="{{dialogBaja}}-titulo" aria-describedby="{{dialogBaja}}-texto">
+    <h2 id="{{dialogBaja}}-titulo">Dar de baja necesidad</h2>
+    <p id="{{dialogBaja}}-texto">¿Eliminar la necesidad «{{subcategoriaNombre}}» ({{descripcion}})? Dejará de usarse para sugerirte donaciones. Esta acción no se puede deshacer.</p>
+    <form class="dialog-actions" method="post" action="/entidad/necesidades/{{id}}/eliminar">
+      <input type="hidden" name="volver" value="{{@root.needs.urlActual}}">
+      <button class="button button-outline" type="button" data-dialog-close>Cancelar</button>
+      <button class="button button-danger" type="submit" data-busy-text="Eliminando…">Eliminar</button>
+    </form>
+  </dialog>
+  {{/if}}{{/each}}
+  <script type="module" src="/js/logistica/modales.js"></script>
 {{else}}
-  {{#if errors.needs}}<p class="notice notice-error">{{errors.needs}}</p>{{/if}}
-  <section class="surface-card empty-state"><strong>Seleccioná una entidad para ver su actividad.</strong><span>Ingresá el ID que devuelve el servicio de donaciones.</span></section>
+  {{#if sinEntidad}}<section class="surface-card empty-state"><strong>Tu cuenta no está asociada a una entidad.</strong><span>Contactá a la administración.</span></section>{{/if}}
 {{/if}}
 {{/unless}}
